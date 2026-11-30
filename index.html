@@ -209,6 +209,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg0);color:#FFFFFF;min-heig
 .search-hint{padding:8px 14px 4px;font-size:9px;color:#E5E7EB;text-transform:uppercase;letter-spacing:.6px}
 @keyframes secFlash{0%{box-shadow:0 0 0 2px #D4AF37}100%{box-shadow:0 0 0 2px transparent}}
 .sec-flash{animation:secFlash 1.4s ease-out;border-radius:16px}
+
+#bannerV5{margin:10px 12px 12px;border:2px solid #34D399;border-radius:12px;padding:12px;background:#0F1A12;color:#FFFFFF}
+#bannerV5 .b5-title{font-size:13px;font-weight:800;margin-bottom:6px}
+#bannerV5 .b5-status{font-size:13px;font-weight:800;padding:8px 10px;border-radius:8px;background:#1E2312;margin-bottom:8px;line-height:1.5}
+#bannerV5 .b5-rules{font-size:11px;color:#E5E7EB;line-height:1.6}
 </style>
 <style>
 .akun-switch{display:flex;gap:8px;margin:12px 12px 4px;position:sticky;top:0;z-index:50;background:var(--bg0,#111);padding:8px 0}
@@ -227,6 +232,135 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
 
 </head>
 <body data-akun="mt4">
+<div id="bannerV5">
+  <div class="b5-title">📖 ATURAN V5 DATUK EURUSD · berlaku 1 Des 2026</div>
+  <div id="bannerV5Status" class="b5-status">Memuat status...</div>
+  <div id="bannerV5Catatan" style="font-size:11px;color:#FBBF24;line-height:1.5;margin-bottom:8px"></div>
+  <div id="bannerV5Kunci" style="margin-bottom:8px"></div>
+  <div class="b5-rules">
+    • XAUUSD: setup sah SL 200 dan TP 400 pips (RR 1:2). Setup lain dicatat sebagai pelanggaran.<br>
+    • Rem XAUUSD: 2 loss dalam sehari, XAUUSD berhenti sampai besok. Hanya order yang sudah terbuka yang dihitung, bukan simulasi pending.<br>
+    • Forex: SL 30 pips (AUDUSD, NZDUSD, USDCHF) atau 45 pips (AUDJPY, CADJPY, EURUSD). TP = 2× SL.<br>
+    • Tenggang 15% dari SL dan TP rencana. Maks 5 order per hari dan 100 per bulan, per channel.<br>
+    • Order hanya boleh ditutup kena SL atau TP. Penutupan manual dicatat sebagai pelanggaran.<br>
+    • Pelanggaran hanya dicatat. Situs tidak memblokir input sinyal.<br>
+    • Kriteria gagal bulan kalender: rugi bersih -3.000 pips (forex dan XAUUSD digabung).
+  </div>
+</div>
+<script>
+(function(){
+  var V5_MULAI = '2026-12-01';
+  function hariIni(){
+    try { return new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Jakarta'}); } catch(e) { return ''; }
+  }
+  function render(){
+    var box = document.getElementById('bannerV5Status');
+    if (!box) return;
+    var hari = hariIni();
+    if (hari < V5_MULAI) {
+      box.style.color = '#E5E7EB';
+      box.textContent = 'V5 belum berlaku. Sampai 30 Nov, aturan v4 yang dipakai.';
+      return;
+    }
+    var xau = null;
+    try { xau = (cachedSinyalAnalis && cachedSinyalAnalis.XAUUSD) ? cachedSinyalAnalis.XAUUSD : null; } catch(e) { xau = null; }
+    if (!xau) {
+      box.style.color = '#E5E7EB';
+      box.textContent = 'Memuat data XAUUSD...';
+      return;
+    }
+    var loss = 0;
+    for (var i = 0; i < xau.length; i++) {
+      var x = xau[i];
+      if (x && x.status === 'closed' && x.tanggal === hari && Number(x.pips) < 0) loss++;
+    }
+    if (loss >= 2) {
+      box.style.color = '#F87171';
+      box.textContent = '🛑 XAUUSD BERHENTI HARI INI: 2 loss. Lanjut besok. Jangan buat sinyal XAUUSD.';
+    } else {
+      box.style.color = '#4ADE80';
+      box.textContent = '✅ XAUUSD boleh dibuat. Loss XAUUSD hari ini: ' + loss + ' dari 2.';
+    }
+  }
+  var V4_SELESAI = '2026-12-01';
+  var v4Gaya = false, v4Kartu = false;
+  function sembunyikanV4(){
+    var hari = hariIni();
+    if (!hari || hari < V4_SELESAI) return;
+    if (!v4Gaya) {
+      var st = document.createElement('style');
+      st.textContent = '#bannerInputXAU{display:none !important}';
+      document.head.appendChild(st);
+      v4Gaya = true;
+    }
+    if (v4Kartu) return;
+    var card = document.getElementById('aturanResmiV4');
+    if (!card) return;
+    var det = card.querySelector('details');
+    if (!det) return;
+    var sum = null, isiDiv = null;
+    for (var k = 0; k < det.children.length; k++) {
+      var c = det.children[k];
+      if (c.tagName === 'SUMMARY') sum = c;
+      if (c.tagName === 'DIV') isiDiv = c;
+    }
+    if (sum) sum.textContent = '📜 ATURAN V4 · disembunyikan, digantikan V5 mulai 1 Des 2026';
+    if (isiDiv) {
+      var anak = isiDiv.children;
+      for (var j = 0; j < anak.length; j++) {
+        var id = anak[j].id;
+        if (id !== 'v4StatusKunci' && id !== 'kriteriaV4Box') anak[j].style.display = 'none';
+      }
+    }
+    v4Kartu = true;
+  }
+  function extraV5(){
+    var hari = hariIni();
+    var kunci = document.getElementById('bannerV5Kunci');
+    var catatan = document.getElementById('bannerV5Catatan');
+    var admin = false;
+    try { admin = (typeof isAdmin !== 'undefined') && !!isAdmin; } catch(e) { admin = false; }
+    if (kunci) {
+      if (admin && !kunci.firstChild) {
+        kunci.innerHTML = '<button type="button" onclick="kunciAturanResmi(\'v5\')" style="padding:8px 12px;border-radius:10px;border:1.5px solid #34D399;background:transparent;color:#FFFFFF;font-size:11px;font-weight:700;cursor:pointer">🔒 Kunci Aturan V5 (admin)</button>';
+      } else if (!admin && kunci.firstChild) {
+        kunci.innerHTML = '';
+      }
+    }
+    if (!catatan) return;
+    var xau = null;
+    try { xau = cachedSinyalAnalis.XAUUSD; } catch(e) { xau = null; }
+    if (!xau || hari < '2026-12-01') { catatan.textContent = ''; return; }
+    var kalah = [];
+    for (var i = 0; i < xau.length; i++) {
+      var x = xau[i];
+      if (x && x.status === 'closed' && x.tanggal === hari && Number(x.pips) < 0) kalah.push(x);
+    }
+    kalah.sort(function(a, b){
+      var ja = a.jam || '99:99', jb = b.jam || '99:99';
+      return ja < jb ? -1 : (ja > jb ? 1 : 0);
+    });
+    if (kalah.length < 2) { catatan.textContent = ''; return; }
+    var jamRem = kalah[1].jam || null;
+    var langgar = 0, cek = 0;
+    for (var j = 0; j < xau.length; j++) {
+      var o = xau[j];
+      if (!o || (o.status !== 'running' && o.status !== 'closed')) continue;
+      if (o === kalah[0] || o === kalah[1]) continue;
+      var tglBuka = o.tanggalBuka || o.tanggal;
+      if (tglBuka !== hari) continue;
+      if (!jamRem || !o.jamBuka) cek++;
+      else if (o.jamBuka > jamRem) langgar++;
+    }
+    var teks = '';
+    if (langgar > 0) teks += '⚠️ Pelanggaran 4e: ' + langgar + ' order XAUUSD dibuka setelah rem aktif hari ini. ';
+    if (cek > 0) teks += '⚠️ Isi jam tutup dan jam buka untuk memastikan order XAUUSD yang dibuka setelah rem aktif (4e). ';
+    catatan.textContent = teks;
+  }
+  setInterval(function(){ render(); sembunyikanV4(); extraV5(); }, 1000);
+})();
+</script>
+
 <script>
 var V4_REM={FX:{rem:4500,min:4500,max:4500},AU:{rem:20000,min:20000,max:20000}}, V4_MODAL={FX:1350,AU:6000,TOTAL:7350}, V4_REM_USD_TOTAL=2450;
 function kanalTampil(){ var a=document.body&&document.body.getAttribute('data-akun'); return a==='analis'?['XAUUSD']:a==='crypto89'?['FOREX']:['XAUUSD','FOREX']; }
@@ -17397,6 +17531,32 @@ function auditChannelV3(g,bk){
     if(Math.abs(sl-slA)>0.5 || Math.abs(tp-tpA)>0.5)
       tambah(x,'pasti','RR melebihi/kurang — SL/TP tidak sesuai aturan '+(g==='FOREX'?'v3':'v4'), `Rencana tercatat SL ${sl} / TP ${tp}; aturan ${label} (RR 1:2)`);
   });
+  // 4. Hasil order tertutup harus kena SL/TP dalam tenggang 15%. Nov: aturan v4; Des dst: aturan V5. Hanya grup Datuk EURUSD.
+  if(g==='XAUUSD'){
+    const V5=aturanResmiV5(), V4=aturanResmiV4(), TOL=V5.toleransi.slTpPersen/100, TOLTXT=V5.toleransi.slTpPersen+'%';
+    L.forEach(x=>{
+      const r=x.r;
+      if(r.status!=='closed') return;
+      const tgl=String(r.tanggal).slice(0,10);
+      const ATR = tgl >= V5.berlakuSejak.slice(0,10) ? V5 : (tgl >= '2026-11-01' ? V4 : null);
+      if(!ATR) return;
+      const lbl = ATR===V5 ? 'V5' : 'v4';
+      const pp=parseFloat(r.pips);
+      if(!isFinite(pp)) return;
+      let slA=null, tpA=null;
+      if(x.nm==='XAUUSD'){ slA=ATR.xauusd.slPips; tpA=ATR.xauusd.tpPips; }
+      else if(ATR.forex.pair[x.nm]){ slA=ATR.forex.pair[x.nm].sl; tpA=ATR.forex.pair[x.nm].tp; }
+      if(slA==null) return;
+      if(pp===0){ tambah(x,'pasti','Pelanggaran '+lbl+': tidak kena SL atau TP', 'Hasil 0 pips. Order wajib ditutup kena SL atau TP.'); return; }
+      if(pp<0){
+        const dev=Math.abs(-pp-slA)/slA;
+        if(dev>TOL) tambah(x,'pasti','Pelanggaran '+lbl+': hasil loss di luar tenggang '+TOLTXT, `Rugi ${-pp} pips, SL aturan ${slA} (tenggang ±${Math.round(slA*TOL)} pips).`);
+      } else {
+        const dev=Math.abs(pp-tpA)/tpA;
+        if(dev>TOL) tambah(x,'pasti','Pelanggaran '+lbl+': hasil untung di luar tenggang '+TOLTXT, `Untung ${pp} pips, TP aturan ${tpA} (tenggang ±${Math.round(tpA*TOL)} pips).`);
+      }
+    });
+  }
   return hasil;
 }
 function auditChannel(g,bk){
@@ -17485,9 +17645,126 @@ function auditChannel(g,bk){
   hasil.flags.sort((a,b)=>buka({r:a.r})-buka({r:b.r}));
   return hasil;
 }
+function nilaiKepatuhanAudit(h){
+  const n=(h&&h.n)||0;
+  if(!h||h.ujiCoba||!n) return {n, melanggar:0, skor:null};
+  const pel=new Set(h.flags.filter(f=>!f.pra && f.sev!=='indikasi').map(f=>f.r));
+  const m=pel.size;
+  return {n, melanggar:m, skor: Math.round((n-m)/n*1000)/10};
+}
+function auditExportData(bk){
+  const ringkas=[], detail=[];
+  kanalTampil().forEach(g=>{
+    const h=auditChannel(g,bk);
+    const kanal=(cachedScoreMeta[g]&&cachedScoreMeta[g].namaChannel)||g;
+    const nilai=nilaiKepatuhanAudit(h);
+    const temuan=h.flags.filter(f=>f.sev==='pasti'||f.sev==='kuat').length;
+    const ind=h.flags.filter(f=>f.sev==='indikasi').length;
+    let status;
+    if(h.ujiCoba) status='Bulan uji coba (tidak dinilai)';
+    else if(!h.n) status='Belum ada sinyal closed';
+    else if(nilai.melanggar) status='Ada pelanggaran';
+    else if(ind) status='Ada indikasi';
+    else status='Sesuai aturan';
+    ringkas.push({kanal, n:nilai.n, melanggar:nilai.melanggar, skor:nilai.skor, rencana:h.rencana||0, temuan, indikasi:ind, status});
+    h.flags.forEach(f=>{
+      const r=f.r, pp=parseFloat(r.pips||0);
+      (f.masalah||[]).forEach(m=>{
+        detail.push({kanal, pair:f.nm||'', tglBuka:r.tanggalBuka||r.tanggal||'', jamBuka:r.jamBuka||'',
+          tglTutup:r.tanggal||'', jamTutup:r.jam||'', hasil:pp>0?'Untung':(pp<0?'Rugi':'Nol'),
+          pips:isFinite(pp)?Math.round(pp*10)/10:'', vp:(r.vp!=null&&isFinite(parseFloat(r.vp)))?Math.round(parseFloat(r.vp)*100)/100:'',
+          tingkat:(m.sev||f.sev||'').toUpperCase(), aturan:m.aturan||'', detail:m.detail||'',
+          retro:(f.retro||f.pra)?'Ya':'Tidak'});
+      });
+    });
+  });
+  let gN=0, gM=0;
+  ringkas.forEach(r=>{ if(r.skor!=null){ gN+=r.n; gM+=r.melanggar; } });
+  const gabungan = (ringkas.length>1 && gN>0) ? {kanal:'Gabungan', n:gN, melanggar:gM, skor:Math.round((gN-gM)/gN*1000)/10} : null;
+  return {ringkas, detail, gabungan};
+}
+function unduhAuditCsv(){
+  const bk=batasDDBulanDipilih; if(!bk){ toast('❌ Pilih bulan dulu'); return; }
+  if(!auditBulanFinal(bk) && !auditAdmin()){ toast('❌ Bulan belum selesai, hanya admin'); return; }
+  const {ringkas, detail, gabungan}=auditExportData(bk);
+  const esc=v=>{ const s=String(v==null?'':v).replace(/"/g,'""'); return /[";\r\n]/.test(s)?'"'+s+'"':s; };
+  const angka=v=>(v===''||v==null)?'':String(v).replace('.',',');
+  const lines=[];
+  lines.push(['Audit Kepatuhan Aturan - Marginkuat']);
+  lines.push(['Bulan', bk]);
+  lines.push(['Nilai kepatuhan (%) = (jumlah order - order melanggar) / jumlah order x 100. Indikasi tidak mengurangi nilai.']);
+  lines.push([]);
+  lines.push(['Kanal','Jumlah order','Order melanggar','Nilai kepatuhan (%)','Temuan pasti+kuat','Indikasi','Rencana SL/TP tercatat','Status']);
+  ringkas.forEach(r=>lines.push([r.kanal, r.n, r.melanggar, angka(r.skor==null?'-':r.skor), r.temuan, r.indikasi, r.rencana, r.status]));
+  if(gabungan) lines.push([gabungan.kanal, gabungan.n, gabungan.melanggar, angka(gabungan.skor), '', '', '', '']);
+  lines.push([]);
+  lines.push(['Kanal','Pair','Tanggal buka','Jam buka','Tanggal tutup','Jam tutup','Hasil','Pips','VP','Tingkat','Jenis','Detail','Retroaktif']);
+  detail.forEach(d=>lines.push([d.kanal,d.pair,d.tglBuka,d.jamBuka,d.tglTutup,d.jamTutup,d.hasil,angka(d.pips),angka(d.vp),d.tingkat,d.aturan,d.detail,d.retro]));
+  const csv='\uFEFF'+lines.map(row=>row.map(esc).join(';')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='audit-kepatuhan-'+bk+'.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast('⬇️ CSV audit didownload');
+}
+async function unduhAuditPdf(){
+  const bk=batasDDBulanDipilih; if(!bk){ toast('❌ Pilih bulan dulu'); return; }
+  if(!auditBulanFinal(bk) && !auditAdmin()){ toast('❌ Bulan belum selesai, hanya admin'); return; }
+  if(!window.jspdf){ toast('❌ Library PDF belum siap, coba lagi sebentar'); return; }
+  const {ringkas, detail, gabungan}=auditExportData(bk);
+  const aman=s=>String(s==null?'':s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\u2014|\u2013/g,'-').replace(/\u2192/g,'->').replace(/\u2248/g,'~').replace(/[^\x00-\xFF]/g,'').trim();
+  const skorTxt=s=>s==null?'-':String(s).replace('.',',')+'%';
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); const W=180; let y=18;
+  const cek=h=>{ if(y+h>285){ doc.addPage(); y=18; } };
+  doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20);
+  doc.text('Audit Kepatuhan Aturan', 14, y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(90);
+  doc.text('Marginkuat | Bulan: '+bk, 14, y); y+=6;
+  doc.setFontSize(8);
+  doc.splitTextToSize(aman('Nilai kepatuhan = (jumlah order - order melanggar) / jumlah order x 100. Indikasi tidak mengurangi nilai.'),W).forEach(line=>{ doc.text(line,14,y); y+=4; });
+  y+=4;
+  const semua = ringkas.concat(gabungan?[gabungan]:[]);
+  semua.forEach(r=>{
+    cek(22);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(20);
+    doc.text(aman(r.kanal), 14, y);
+    doc.setFontSize(18); doc.text(skorTxt(r.skor), 14, y+9);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(60);
+    const sub = r.melanggar!=null
+      ? (r.n+' order, '+r.melanggar+' melanggar'+(r.temuan!=null?', temuan pasti+kuat '+r.temuan:'')+(r.indikasi!=null?', indikasi '+r.indikasi:'')+'. '+r.status+'.')
+      : '';
+    doc.splitTextToSize(aman(sub),W-50).forEach((line,k)=>{ doc.text(line,60,y+4+k*4.5); });
+    y+=24;
+  });
+  y+=2; cek(10);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(20);
+  doc.text('Detail temuan', 14, y); y+=6;
+  if(!detail.length){ doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text('Tidak ada temuan.', 14, y); y+=5; }
+  detail.forEach((d,i)=>{
+    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(20);
+    const head=aman((i+1)+'. ['+d.tingkat+'] '+d.kanal+' | '+d.pair+' | tutup '+d.tglTutup+' '+d.jamTutup+' | '+d.hasil+' '+d.pips+' pips');
+    doc.splitTextToSize(head,W).forEach(line=>{ cek(5); doc.text(line,14,y); y+=5; });
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(60);
+    const body=aman(d.aturan+'. '+d.detail+'. Buka '+d.tglBuka+' '+d.jamBuka+'. Retroaktif: '+d.retro+'.');
+    doc.splitTextToSize(body,W).forEach(line=>{ cek(4.5); doc.text(line,14,y); y+=4.5; });
+    y+=2;
+  });
+  doc.save('audit-kepatuhan-'+bk+'.pdf');
+  toast('⬇️ PDF audit didownload');
+}
+function auditBulanKini(){ try{ return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}).slice(0,7); }catch(e){ return ''; } }
+function auditBulanFinal(bk){ return String(bk) < auditBulanKini(); }
+function auditAdmin(){ try{ return !!isAdmin; }catch(e){ return false; } }
 function renderAudit(){
   const wrap=document.getElementById('batasDDAuditWrap'); if(!wrap) return;
   const bk=batasDDBulanDipilih; if(!bk){ wrap.innerHTML=''; return; }
+  const bulanFinal=auditBulanFinal(bk), adminAudit=auditAdmin();
+  if(!bulanFinal && !adminAudit){
+    wrap.innerHTML='<div style="background:var(--bg0);border:1.5px solid #C8A84B;border-radius:10px;padding:12px;font-size:11px;color:#E5E7EB;line-height:1.6">🔒 Audit bulan berjalan ditampilkan setelah bulan selesai dan dinilai final.</div>';
+    return;
+  }
+  const bannerSementara = bulanFinal ? '' : '<div style="font-size:11px;font-weight:800;color:#FACC15;background:#2A2410;border-radius:8px;padding:6px 8px;margin-bottom:8px">⏳ SEMENTARA: bulan belum selesai, angka belum final. Hanya admin yang melihat.</div>';
   const ikon={pasti:'❌ PASTI',kuat:'❌ KUAT',indikasi:'⚠️ INDIKASI'}, warnaSev={pasti:'#F87171',kuat:'#F87171',indikasi:'#FACC15'};
   const fmtT=(t,j)=>t?`${t.slice(8)}/${t.slice(5,7)}${j?' '+j:''}`:'-';
   const efektifTeks=(kanalTampil().length===1&&kanalTampil()[0]==='FOREX')?'1 Nov 2026':'1 Okt 2026';
@@ -17505,11 +17782,13 @@ function renderAudit(){
     else if(!h.flags.length) judul=`✅ ${h.n} sinyal sesuai aturan, tidak ditemukan penyimpangan`;
     else judul=(baru.length?(pelBaru?`❌ ${pelBaru} pelanggaran sejak ${efektifTeks}`:`✅ tidak ada pelanggaran pasti sejak ${efektifTeks}`)+(indBaru?` · ⚠️ ${indBaru} indikasi`:''):`✅ tidak ada penyimpangan sejak ${efektifTeks}`)+
       (retro.length?`<br><span style="font-size:11px;color:#E5E7EB">🕰️ ${retro.length} dari ${h.n} sinyal menyimpang dari aturan tetapi dibuka SEBELUM ${efektifTeks} (aturan belum ada): ${pelRetro} jelas · ${indRetro} indikasi. Dicatat terbuka sebagai catatan retroaktif.</span>`:'');
-    const rencanaPct=h.n?Math.round(h.rencana/h.n*100):0;
+    const sk=nilaiKepatuhanAudit(h);
+     const rencanaPct=h.n?Math.round(h.rencana/h.n*100):0;
     const lagMax=h.belakangan.length?Math.max(...h.belakangan.map(b=>b.lag)):0;
     return `<div style="background:var(--bg2);border:1.5px solid ${warna};border-radius:10px;padding:10px 12px;margin-bottom:10px">
       <div style="font-size:12px;font-weight:800;color:#E5E7EB">${label}</div>
       <div style="font-size:12px;font-weight:800;color:${warna};margin:4px 0 6px;line-height:1.5">${judul}</div>
+      <div style="font-size:12px;font-weight:800;color:#E5E7EB;margin:0 0 6px">Nilai kepatuhan: <span style="color:${sk.skor==null?'#E5E7EB':(sk.skor>=100?'#4ADE80':(sk.skor>=90?'#FACC15':'#F87171'))}">${sk.skor==null?'-':String(sk.skor).replace('.',',')+'%'}</span> <span style="font-size:10px;font-weight:500">(${sk.n-sk.melanggar} dari ${sk.n} order sesuai aturan)</span></div>
       ${baru.map(itemHtml).join('')}
       ${retro.length?`<details style="margin-top:4px"><summary style="cursor:pointer;font-size:10px;color:#FFFFFF">🕰️ Lihat ${retro.length} catatan retroaktif (sebelum ${efektifTeks})</summary>${retro.map(itemHtml).join('')}</details>`:''}
       ${(h.n===0||h.ujiCoba)?'':`<div style="font-size:9px;color:#E5E7EB;line-height:1.6;margin-top:6px;border-top:1px dashed var(--border);padding-top:6px">
@@ -17519,9 +17798,11 @@ function renderAudit(){
   }).join('');
   wrap.innerHTML=`<div style="background:var(--bg0);border:1.5px solid #C8A84B;border-radius:10px;padding:12px">
     <div style="font-size:9px;color:#E5E7EB;text-transform:uppercase;letter-spacing:.6px;font-weight:800;margin-bottom:4px">🔍 Audit Kepatuhan Aturan — untuk investor & pihak ketiga</div>
+    ${bannerSementara}
     ${(kanalTampil().length===1&&kanalTampil()[0]==='FOREX')?`<div style="font-size:9px;color:#E5E7EB;line-height:1.5;margin-bottom:8px">Sinyal mulai <b>1 November 2026</b> diperiksa otomatis dengan <b>Aturan Resmi v3 Datuk Crypto 89</b> (dikunci 10 November 2026): forex RR 1:2 kalkulator Hard, SL 45 pips (GBPUSD, NZDJPY, USDCAD) atau 60 pips (CHFJPY, EURJPY, EURNZD, GBPJPY, USDJPY), TP 2× SL; maksimal 5 order per hari dan 100 order per bulan (dihitung saat close). Hanya mengandalkan buffer: tidak ada jatah per pair dan tidak ada win langsung stop. Hanya <b>dua kategori menyimpang</b>: <b>jatah melebihi</b> dan <b>RR melebihi / kurang</b>. <b>❌ PASTI</b> = data tercatat jelas melanggar. Yang bisa diaudit hanya data yang diinput; cocokkan juga dengan riwayat TF.</div>`:`<div style="font-size:9px;color:#E5E7EB;line-height:1.5;margin-bottom:8px">Sinyal mulai <b>1 Oktober 2026</b> diperiksa otomatis dengan <b>Aturan Resmi v2</b>: emas SL 500 / TP 500 (RR 1:1), ; forex SL Hard 2 per pair (60 / 90 / 120 pips), TP 2× SL (RR 1:2), jatah 2 order per pair per bulan, win pertama langsung stop; timeframe bebas (H4, D1, W1); satu order per pair, order berikutnya setelah order sebelumnya kena SL. <b>Aturan ini dibuat dan ditetapkan pada 26 Oktober 2026</b>, jadi sinyal 1–25 Oktober dinilai mundur (retroaktif) dan diberi tanda 🕰️. Sinyal sebelum 1 Oktober 2026 tidak dinilai. Hanya <b>dua kategori menyimpang</b>: <b>jatah melebihi</b> dan <b>RR melebihi / kurang</b>. Tidak menyimpang: order pertama win lalu stop; emas loss, win, win lalu stop; forex loss, win lalu stop. <b>❌ PASTI</b> = data tercatat jelas melanggar. <b>❌ KUAT</b> = hasilnya sama dengan RR yang salah. <b>⚠️ INDIKASI</b> = janggal, perlu dikonfirmasi. Yang bisa diaudit hanya data yang diinput; cocokkan juga dengan riwayat TF.</div>`}
     ${(kanalTampil().length===1&&kanalTampil()[0]==='XAUUSD')?`<div style="font-size:9px;color:#E5E7EB;line-height:1.5;margin-bottom:8px"><b>Mulai 1 November 2026</b> sinyal diperiksa dengan <b>Aturan Resmi v4 Datuk EURUSD</b>: forex RR 1:2 kalkulator Hard (AUDUSD, NZDUSD, USDCHF SL 30 / TP 60; AUDJPY, CADJPY, EURUSD SL 45 / TP 90), XAUUSD RR 1:2 (SL 200 / TP 400, kalkulator Standar); maksimal 5 order per hari dan 100 order per bulan untuk masing-masing (dihitung saat close). Hanya mengandalkan buffer, tidak ada jatah per pair. Sebelum 1 November tetap dinilai dengan v2 seperti di atas.</div>`:''}
     ${blok}
+    <div style="display:flex;gap:8px;margin-top:8px"><button type="button" onclick="unduhAuditCsv()" style="padding:6px 10px;border-radius:8px;border:1.5px solid #C8A84B;background:transparent;color:#FFFFFF;font-size:10px;font-weight:700;cursor:pointer">⬇️ Unduh CSV</button><button type="button" onclick="unduhAuditPdf()" style="padding:6px 10px;border-radius:8px;border:1.5px solid #C8A84B;background:transparent;color:#FFFFFF;font-size:10px;font-weight:700;cursor:pointer">⬇️ Unduh PDF</button></div>
   </div>`;
 }
 (function(){
@@ -17823,7 +18104,7 @@ function aturanResmiV31(){
 }
 async function kunciAturanResmi(ver){
   if(!isAdmin){toast('❌ Harus masuk sebagai Admin untuk mengunci aturan');return;}
-  const A=(ver==='kriteria-gagal-crypto89'?KRITERIA_GAGAL_CRYPTO89:(ver==='kriteria-gagal-v4'?kriteriaGagalV4():(ver==='v4'?aturanResmiV4():ver==='v3-crypto89'?aturanResmiV3C():(ver==='v3.1'?aturanResmiV31():(ver==='v3'?aturanResmiV3():(ver==='v2'?aturanResmiV2():aturanResmiV1()))))));
+  const A=(ver==='v5'?aturanResmiV5():((ver==='kriteria-gagal-crypto89'?KRITERIA_GAGAL_CRYPTO89:(ver==='kriteria-gagal-v4'?kriteriaGagalV4():(ver==='v4'?aturanResmiV4():ver==='v3-crypto89'?aturanResmiV3C():(ver==='v3.1'?aturanResmiV31():(ver==='v3'?aturanResmiV3():(ver==='v2'?aturanResmiV2():aturanResmiV1()))))))));
   if(cachedAturanKunci.riwayat.some(x=>x.versi===A.versi)){ toast('🔒 Versi '+A.versi+' sudah terkunci. Perubahan aturan harus lewat versi baru.'); return; }
   const hash=await hitungSidikJariAturan(A);
   if(!hash){ toast('❌ Browser ini tidak mendukung SHA-256 (perlu HTTPS). Kunci dibatalkan.'); return; }
@@ -17867,12 +18148,12 @@ function renderRekapSemuaBulan(){
   const nmB=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   const namaCh=g=>(cachedScoreMeta[g]&&cachedScoreMeta[g].namaChannel)||g;
   const bulanSet=new Set(); kanalTampil().forEach(g=>(cachedSinyalAnalis[g]||[]).forEach(r=>{ if(r.status!=='running') bulanSet.add(bulanKeyOf(r.tanggal)); }));
-  const baris=Array.from(bulanSet).sort().reverse().map(b=>{
+  const baris=Array.from(bulanSet).filter(b=>auditBulanFinal(b)||auditAdmin()).sort().reverse().map(b=>{
     const sel=kanalTampil().map(g=>{ const h=auditChannel(g,b); if(!h.n) return null;
       const pB=h.flags.filter(f=>f.sev!=='indikasi'&&!f.pra).length, pR=h.flags.filter(f=>f.sev!=='indikasi'&&f.pra).length, ind=h.flags.filter(f=>f.sev==='indikasi').length;
       const t=(pB?`❌ ${pB} `:'')+(pR?`🕰️ ${pR} `:'')+(ind?`⚠️ ${ind} `:'');
       return `${namaCh(g)}: <b style="color:${pB?'#F87171':(pR?'#FACC15':(ind?'#FACC15':'#4ADE80'))}">${t.trim()||'✅ sesuai'}</b> (${h.n} sinyal)`; }).filter(Boolean).join(' · ');
-    const [yy,mm]=b.split('-'); return `<div style="font-size:10px;color:#E5E7EB;padding:3px 0;border-top:1px solid var(--border);line-height:1.5"><b>${nmB[parseInt(mm,10)-1]} ${yy}</b> — ${sel}</div>`;
+    const [yy,mm]=b.split('-'); return `<div style="font-size:10px;color:#E5E7EB;padding:3px 0;border-top:1px solid var(--border);line-height:1.5"><b>${nmB[parseInt(mm,10)-1]} ${yy}</b>${auditBulanFinal(b)?'':' ⏳ sementara'} — ${sel}</div>`;
   }).join('');
   const html=`<details id="bdRekapBulan" style="margin-bottom:8px"><summary style="cursor:pointer;font-size:10px;color:#FFFFFF">📅 Rekap kepatuhan semua bulan (❌ pelanggaran sejak aturan berlaku · 🕰️ penyimpangan sebelum aturan dibuat · ⚠️ indikasi)</summary>${baris||'<div style="font-size:10px;color:#E5E7EB">Belum ada data.</div>'}</details>`;
   const lama=document.getElementById('bdRekapBulan'); if(lama&&lama.parentNode) lama.parentNode.removeChild(lama);
@@ -18444,6 +18725,15 @@ setTimeout(()=>{ try{ renderRingkasV3C(); }catch(e){} }, 3800);
 </script>
 <script>
 // ATURAN RESMI V4 — Datuk EURUSD. Menggantikan v3/v3.1 (keduanya tetap tersimpan sebagai riwayat). Berlaku 1 Nov 2026 00:00.
+function aturanResmiV5(){
+  const a = aturanResmiV4();
+  return Object.assign({}, a, {
+    versi:'v5', ditetapkan:'30 November 2026', berlakuSejak:'2026-12-01T00:00', menggantikan:'v4',
+    toleransi:{ slTpPersen:15, dasar:'hasil order tertutup dibandingkan SL atau TP rencana aturan' },
+    pencatatan:{ mode:'catat', blokirInput:false, tempat:'audit kepatuhan (Rekap kepatuhan)' },
+    xauusd: Object.assign({}, a.xauusd, { remPerHari:{ kalahMaksHari:2, berhentiSampai:'hari berikutnya', kanal:'XAUUSD' } })
+  });
+}
 function aturanResmiV4(){
   const pair={ AUDUSD:{sl:30,tp:60}, NZDUSD:{sl:30,tp:60}, USDCHF:{sl:30,tp:60}, AUDJPY:{sl:45,tp:90}, CADJPY:{sl:45,tp:90}, EURUSD:{sl:45,tp:90} };
   return { versi:'v4', ditetapkan:'10 November 2026', berlakuSejak:'2026-11-01T00:00', kanal:'XAUUSD', menggantikan:'v3.1',
@@ -19039,9 +19329,9 @@ function renderBannerInputXAU(){
       +'• Forex: maks 5 order close per hari dan 100 per bulan. SL 30 pips untuk AUDUSD, NZDUSD, USDCHF. SL 45 pips untuk AUDJPY, CADJPY, EURUSD. TP = 2 × SL.<br>'
       +'• XAUUSD: maks 5 order close per hari dan 100 per bulan. SL 200 pips, TP 400 pips (berlaku 1 Nov 2026).<br>'
       +'• REM bulanan: forex 4.500 pips ($450), XAUUSD 20.000 pips ($2.000), total $2.450.<br>'
-      +'• Kriteria gagal: rugi bersih bulan kalender mencapai -3.000 pips (-$300). Saat itu input sinyal baru diblokir.<br>'
+      +'• Kriteria gagal: rugi bersih bulan kalender mencapai -3.000 pips (-$300). Situs hanya mencatat dan memberi peringatan, tidak memblokir input sinyal.<br>'
       +'• Status yang boleh hanya: running, kena SL, atau kena TP. Sinyal running tidak bisa ditutup manual.<br>'
-      +'• Pips dan VP terisi otomatis dari aturan dan tidak bisa diketik bebas.</div>'
+      +'• Pips dan VP boleh diketik. Jika berbeda dari nilai rencana, situs mencatat pelanggaran.</div>'
       +'<div id="bannerStatusXAU" style="margin-top:8px"></div>'
       +'<div style="font-size:10px;margin-top:6px"><span onclick="var e=document.getElementById(\'aturanResmiV4\');if(e)e.scrollIntoView({behavior:\'smooth\'});" style="color:#34D399;text-decoration:underline;cursor:pointer">Buka kartu aturan lengkap</span></div>';
     const desc=sec.parentNode&&sec.parentNode.nextElementSibling;
