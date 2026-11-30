@@ -218,6 +218,8 @@ body:not([data-akun="analis"]) #bannerV5,
 body:not([data-akun="analis"]) #aturanResmiV4,
 body:not([data-akun="analis"]) #ringkasV4,
 body:not([data-akun="analis"]) #bannerInputXAU{display:none !important}
+body:not([data-akun="analis"]) #v4StatusKunci,
+body:not([data-akun="analis"]) #kriteriaV4Box{display:none !important}
 </style>
 <style>
 .akun-switch{display:flex;gap:8px;margin:12px 12px 4px;position:sticky;top:0;z-index:50;background:var(--bg0,#111);padding:8px 0}
@@ -288,37 +290,33 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
   }
   var V4_SELESAI = '2026-12-01';
   var v4Gaya = false, v4Kartu = false;
+  var v4Pindah = false;
+  function posisikanV5(){
+    var b = document.getElementById('bannerV5');
+    var per = document.getElementById('peringatanAtasXAU');
+    if (!b || !per || !per.parentNode) return;
+    if (per.nextElementSibling !== b) per.parentNode.insertBefore(b, per.nextSibling);
+  }
   function sembunyikanV4(){
     var hari = hariIni();
     if (!hari || hari < V4_SELESAI) return;
     if (!v4Gaya) {
       var st = document.createElement('style');
-      st.textContent = '#bannerInputXAU{display:none !important}';
+      st.textContent = '#bannerInputXAU{display:none !important}#aturanResmiV4{display:none !important}';
       document.head.appendChild(st);
       v4Gaya = true;
     }
-    if (v4Kartu) return;
-    var card = document.getElementById('aturanResmiV4');
-    if (!card) return;
-    var det = card.querySelector('details');
-    if (!det) return;
-    var sum = null, isiDiv = null;
-    for (var k = 0; k < det.children.length; k++) {
-      var c = det.children[k];
-      if (c.tagName === 'SUMMARY') sum = c;
-      if (c.tagName === 'DIV') isiDiv = c;
-    }
-    if (sum) sum.textContent = '📜 ATURAN V4 · disembunyikan, digantikan V5 mulai 1 Des 2026';
-    if (isiDiv) {
-      var anak = isiDiv.children;
-      for (var j = 0; j < anak.length; j++) {
-        var id = anak[j].id;
-        if (id !== 'v4StatusKunci' && id !== 'kriteriaV4Box') anak[j].style.display = 'none';
-      }
-    }
-    v4Kartu = true;
+    if (v4Pindah) return;
+    var status = document.getElementById('v4StatusKunci');
+    var kriteria = document.getElementById('kriteriaV4Box');
+    var b = document.getElementById('bannerV5');
+    if (!status || !kriteria || !b || !b.parentNode) return;
+    b.parentNode.insertBefore(status, b.nextSibling);
+    b.parentNode.insertBefore(kriteria, status.nextSibling);
+    v4Pindah = true;
   }
   function extraV5(){
+    posisikanV5();
     var hari = hariIni();
     var kunci = document.getElementById('bannerV5Kunci');
     var catatan = document.getElementById('bannerV5Catatan');
@@ -19385,7 +19383,7 @@ function renderPeringatanAtasXAU(){
   el.style.display=(akunOkX&&html)?'':'none';
   const ban=document.getElementById('bannerAnalisTop');
   if(ban && ban.parentNode){
-    if(el.nextElementSibling!==ban || el.parentNode!==ban.parentNode) ban.parentNode.insertBefore(el, ban);
+    if(!(el.nextElementSibling===ban || (el.nextElementSibling&&el.nextElementSibling.id==='bannerV5'&&el.nextElementSibling.nextElementSibling===ban)) || el.parentNode!==ban.parentNode) ban.parentNode.insertBefore(el, ban);
   } else if(!el.parentNode){
     const host=document.querySelector('[data-akun="analis"]');
     if(host) host.insertBefore(el, host.firstChild);
