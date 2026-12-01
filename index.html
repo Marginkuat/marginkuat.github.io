@@ -241,6 +241,7 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
 <div id="bannerV5">
   <div class="b5-title">📖 ATURAN V5 DATUK EURUSD · berlaku 1 Des 2026</div>
   <div id="bannerV5Status" class="b5-status">Memuat status...</div>
+  <div id="bannerV5Alasan" style="font-size:12px;color:#FCA5A5;margin:-4px 0 8px;line-height:1.5"></div>
   <div id="bannerV5Catatan" style="font-size:11px;color:#FBBF24;line-height:1.5;margin-bottom:8px"></div>
   <div id="bannerV5Kunci" style="margin-bottom:8px"></div>
   <div class="b5-rules">
@@ -280,6 +281,20 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
       var x = xau[i];
       if (x && x.status === 'closed' && x.tanggal === hari && Number(x.pips) < 0) loss++;
     }
+    var alasanEl = document.getElementById('bannerV5Alasan');
+    if (alasanEl) {
+      if (loss >= 2) {
+        var kalahHari = [];
+        for (var k = 0; k < xau.length; k++) {
+          var y = xau[k];
+          if (y && y.status === 'closed' && y.tanggal === hari && Number(y.pips) < 0) kalahHari.push(y);
+        }
+        kalahHari.sort(function(p, q){ var jp = p.jam || '99:99', jq = q.jam || '99:99'; return jp < jq ? -1 : (jp > jq ? 1 : 0); });
+        alasanEl.textContent = 'Alasan: ' + kalahHari.slice(0, 2).map(function(z){ return (z.jam || 'jam belum diisi') + ' ' + (z.simbol || 'XAUUSD') + ' ' + Number(z.pips) + ' pips'; }).join(' dan ') + '. Rem aktif sampai besok.';
+      } else {
+        alasanEl.textContent = '';
+      }
+    }
     if (loss >= 2) {
       box.style.color = '#F87171';
       box.textContent = '🛑 XAUUSD BERHENTI HARI INI: 2 loss. Lanjut besok. Jangan buat sinyal XAUUSD.';
@@ -293,9 +308,11 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
   var v4Pindah = false;
   function posisikanV5(){
     var b = document.getElementById('bannerV5');
+    var dd = document.getElementById('bannerDdAtasAnalis');
     var per = document.getElementById('peringatanAtasXAU');
-    if (!b || !per || !per.parentNode) return;
-    if (per.nextElementSibling !== b) per.parentNode.insertBefore(b, per.nextSibling);
+    var ref = (dd && dd.parentNode) ? dd : per;
+    if (!b || !ref || !ref.parentNode) return;
+    if (ref.nextElementSibling !== b) ref.parentNode.insertBefore(b, ref.nextSibling);
   }
   function sembunyikanV4(){
     var hari = hariIni();
@@ -19435,7 +19452,7 @@ function renderRingkasV4(){
     return '<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">'+judul+'</td></tr>'
       +baris('Order close hari ini', nH, 'maks 5', w(nH,5))
       +baris('Order close bulan ini', nB, 'maks 100', w(nB,100))
-      +baris('Loss kotor bulan ini', f1(loss)+' pips', 'REM '+rem.toLocaleString('id-ID')+' pips ($'+(rem*0.1)+')', w(loss,rem))
+      +baris('Loss kotor bulan ini', (loss>0?'-':'')+f1(loss)+' pips', 'REM '+rem.toLocaleString('id-ID')+' pips ($'+(rem*0.1)+')', loss>0?'#F87171':'#E5E7EB')
       +baris('Modal', '$'+modal.toLocaleString('id-ID'), '3 bulan × $'+(rem*0.1), '#FFFFFF');
   };
   box.innerHTML='<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #34D399">'
