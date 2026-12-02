@@ -3556,7 +3556,7 @@ let lastSaldoTerakhir=0, lastTotalProfitAll=0, lastSaldoAwal=0, lastSaldoAwalTan
 // Publik (belum login) & Investor SELALU lihat versi Persentase (%) — gak bisa ditoggle,
 // biar total dana yang dikelola tetap privat dan gak bocor ke siapapun yang buka situs ini.
 function renderBalanceHero(){
-  const effectiveMasked = isAdmin ? balanceMasked : true;
+  const effectiveMasked = balanceMasked; // pengunjung & admin melihat nilai yang sama; sembunyikan hanya lewat tombol privasi
 
   if(effectiveMasked){
     const pct = lastSaldoAwal!==0 ? ((lastSaldoTerakhir-lastSaldoAwal)/Math.abs(lastSaldoAwal)*100) : 0;
