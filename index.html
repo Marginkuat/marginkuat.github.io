@@ -279,7 +279,7 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
     var loss = 0;
     for (var i = 0; i < xau.length; i++) {
       var x = xau[i];
-      if (x && x.status === 'closed' && x.tanggal === hari && Number(x.pips) < 0) loss++;
+      if (x && String(x.simbol || 'XAUUSD').toUpperCase() === 'XAUUSD' && x.status === 'closed' && x.tanggal === hari && Number(x.pips) < 0) loss++;
     }
     var alasanEl = document.getElementById('bannerV5Alasan');
     if (alasanEl) {
@@ -287,7 +287,7 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
         var kalahHari = [];
         for (var k = 0; k < xau.length; k++) {
           var y = xau[k];
-          if (y && y.status === 'closed' && y.tanggal === hari && Number(y.pips) < 0) kalahHari.push(y);
+          if (y && String(y.simbol || 'XAUUSD').toUpperCase() === 'XAUUSD' && y.status === 'closed' && y.tanggal === hari && Number(y.pips) < 0) kalahHari.push(y);
         }
         kalahHari.sort(function(p, q){ var jp = p.jam || '99:99', jq = q.jam || '99:99'; return jp < jq ? -1 : (jp > jq ? 1 : 0); });
         alasanEl.textContent = 'Alasan: ' + kalahHari.slice(0, 2).map(function(z){ return (z.jam || 'jam belum diisi') + ' ' + (z.simbol || 'XAUUSD') + ' ' + Number(z.pips) + ' pips'; }).join(' dan ') + '. Rem aktif sampai besok.';
