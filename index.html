@@ -5550,10 +5550,10 @@ async function editTargetMedal(g){
   if(vpInput===null)return;
   const avgVpInput=prompt(`Avg. Monthly VP dari halaman TF Reward (buat syarat "min 80% VP dari Avg Monthly VP") — kosongkan kalau channel ini gak ada syarat ini:`, cur.avgMonthlyVp!=null?String(cur.avgMonthlyVp):'');
   if(avgVpInput===null)return;
-  const sinyalNum=parseFloat(sinyalInput), vpNum=parseFloat(vpInput);
+  const sinyalNum=parseFloat(String(sinyalInput).replace(',', '.')), vpNum=parseFloat(String(vpInput).replace(',', '.'));
   if(!isFinite(sinyalNum) || !isFinite(vpNum)){toast('❌ Angka tidak valid');return;}
   const avgVpTrim=avgVpInput.trim();
-  const avgVpNum = avgVpTrim==='' ? null : parseFloat(avgVpTrim);
+  const avgVpNum = avgVpTrim==='' ? null : parseFloat(avgVpTrim.replace(',', '.'));
   if(avgVpTrim!=='' && !isFinite(avgVpNum)){toast('❌ Angka Avg Monthly VP tidak valid');return;}
   const newVal={minSinyal:sinyalNum, minVp:vpNum, avgMonthlyVp:avgVpNum};
   try{
@@ -5581,7 +5581,7 @@ async function editAvgMonthlyVpSaja(g){
   const avgVpInput=prompt(`Avg. Monthly VP bulan ini (dari halaman TF Reward asli) — angka ini WAJAR berubah tiap bulan tergantung performa bulan-bulan sebelumnya. Kosongkan kalau channel ini gak ada syarat ini bulan ini:`, cur.avgMonthlyVp!=null?String(cur.avgMonthlyVp):'');
   if(avgVpInput===null)return;
   const avgVpTrim=avgVpInput.trim();
-  const avgVpNum = avgVpTrim==='' ? null : parseFloat(avgVpTrim);
+  const avgVpNum = avgVpTrim==='' ? null : parseFloat(avgVpTrim.replace(',', '.'));
   if(avgVpTrim!=='' && !isFinite(avgVpNum)){toast('❌ Angka gak valid');return;}
   const newVal={minSinyal:cur.minSinyal, minVp:cur.minVp, avgMonthlyVp:avgVpNum};
   try{
@@ -6068,7 +6068,7 @@ function renderPreviewLevelRunning(){
   const g=daftarSinyalPairGroup||'XAUUSD';
   const {totalVpBulanIni, totalPipsBulanIni, ambangVpBerlaku}=hitungBufferVpChannel(g);
   const targetMedal=cachedTargetMedal[g]||{minVp:300, avgMonthlyVp:null};
-  const adaSyarat80 = targetMedal.avgMonthlyVp!=null && isFinite(targetMedal.avgMonthlyVp) && targetMedal.avgMonthlyVp*0.8>=300;
+  const adaSyarat80 = targetMedal.avgMonthlyVp!=null && isFinite(targetMedal.avgMonthlyVp) && targetMedal.avgMonthlyVp>=300;
   const pipsLos=-Math.abs(sl), vpLos=pipsLos*mult;
   const pipsWin=tp, vpWin=pipsWin*mult;
   const vpJadiLos=totalVpBulanIni+vpLos, pipsJadiLos=totalPipsBulanIni+pipsLos;
@@ -6083,7 +6083,7 @@ function renderPreviewLevelRunning(){
   const sisaBufferSetelahLos = vpJadiLos - ambangVpBerlaku; // bisa negatif kalau udah jebol
   const kaliTertahanSetelahLos = sisaBufferSetelahLos>0 ? Math.floor(sisaBufferSetelahLos/Math.abs(vpLos)) : 0;
   const targetInfoHtml = `<div style="font-size:8px;color:#E5E7EB;line-height:1.7;margin:4px 0 2px;padding:6px 0;border-top:1px dashed var(--border);border-bottom:1px dashed var(--border)">
-    🎯 Target VP flat (paten): <b>${targetMedal.minVp}</b>${adaSyarat80?` &nbsp;|&nbsp; Target 80% Avg Monthly VP (${targetMedal.avgMonthlyVp.toFixed(2)}) → ambang efektif: <b>${(targetMedal.avgMonthlyVp*0.8).toFixed(2)}</b>`:' | Belum ada syarat 80% bulan ini'}<br>
+    🎯 Target VP flat (paten): <b>${targetMedal.minVp}</b>${adaSyarat80?` &nbsp;|&nbsp; Target 80% Avg Monthly VP (${targetMedal.avgMonthlyVp.toFixed(2)}) → ambang efektif: <b>${(targetMedal.avgMonthlyVp).toFixed(2)}</b>`:' | Belum ada syarat 80% bulan ini'}<br>
     ✅ Ambang yang BERLAKU sekarang (lebih ketat): <b>${ambangVpBerlaku.toFixed(2)} VP</b>
     <span onclick="editAvgMonthlyVpSaja('${g}')" style="color:#FFFFFF;text-decoration:underline;cursor:pointer;margin-left:6px">✏️ update Avg Monthly VP bulan ini</span>
   </div>`;
@@ -6179,7 +6179,7 @@ function hitungBufferVpChannel(g){
   const totalPipsBulanIni=sinyalBulanIni.reduce((a,r)=>a+parseFloat(r.pips||0),0);
   const targetMedal=cachedTargetMedal[g]||{minSinyal:5, minVp:300, avgMonthlyVp:null};
   const adaSyarat80Mentah=targetMedal.avgMonthlyVp!=null && isFinite(targetMedal.avgMonthlyVp);
-  const ambangVp80Mentah = adaSyarat80Mentah ? targetMedal.avgMonthlyVp*0.8 : 0;
+  const ambangVp80Mentah = adaSyarat80Mentah ? targetMedal.avgMonthlyVp : 0;
   const adaSyarat80 = adaSyarat80Mentah && ambangVp80Mentah>=300;
   const ambangVp80 = adaSyarat80 ? ambangVp80Mentah : 0;
   const ambangVpBerlaku = adaSyarat80 ? ambangVp80 : targetMedal.minVp;
@@ -6834,7 +6834,7 @@ function renderKalkulatorRemSinyal(g){
   if(!wrap)return;
   const {totalVpBulanIni, totalPipsBulanIni, ambangVpBerlaku}=hitungBufferVpChannel(g);
   const targetMedal=cachedTargetMedal[g]||{minVp:300, avgMonthlyVp:null};
-  const adaSyarat80 = targetMedal.avgMonthlyVp!=null && isFinite(targetMedal.avgMonthlyVp) && targetMedal.avgMonthlyVp*0.8>=300;
+  const adaSyarat80 = targetMedal.avgMonthlyVp!=null && isFinite(targetMedal.avgMonthlyVp) && targetMedal.avgMonthlyVp>=300;
   const runningList=(cachedSinyalAnalis[g]||[]).filter(r=>r.status==='running');
   let totalLossVp=0, totalLossPips=0, totalWinVp=0, totalWinPips=0;
   runningList.forEach(item=>{
@@ -7810,7 +7810,7 @@ function renderSatuChannelScore(g){
   const kurangVp=Math.max(0, targetMedal.minVp-totalVpBulanIni);
   const kurangPips=Math.max(0, 0-totalPipsBulanIni); // syarat: pips bulanan minimal 0
   const adaSyarat80Mentah=targetMedal.avgMonthlyVp!=null && isFinite(targetMedal.avgMonthlyVp);
-  const ambangVp80Mentah = adaSyarat80Mentah ? targetMedal.avgMonthlyVp*0.8 : 0;
+  const ambangVp80Mentah = adaSyarat80Mentah ? targetMedal.avgMonthlyVp : 0;
   // ── ATURAN RESMI TF (dikonfirmasi dari dokumentasi "Sistem Perhitungan Baru untuk Kualifikasi
   // Bulanan"): syarat "min 80% dari Avg Monthly VP" HANYA berlaku kalau hasil 80%-nya itu SUDAH
   // ≥300 VP. Kalau di bawah 300, syarat kualifikasi balik ke poin 1-3 doang (minimal 300 VP flat)
