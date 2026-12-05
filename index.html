@@ -1014,7 +1014,53 @@ function updXauNote(sel,id){
   <div class="graph-card">
     <div style="font-size:11px;color:#E5E7EB;margin-bottom:14px;line-height:1.5">Risk dikunci flat 5% di semua level (lebih agresif dari kalkulator Umum 2% di atas). Isi bebas — tentukan sendiri berapa pips yang dipertaruhkan (SL), target (TP), dan lot. Hasil $ dan VP terhitung otomatis.</div>
 
-    <div class="calc-row">
+    <div class="graph-card" id="bgxCard" style="border:1.5px solid #FBBF24">
+  <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:6px">₿ Kalkulator BTC · seperti BingX</div>
+  <div style="font-size:10px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Perpetual BTCUSDT, margin USDT. Rumus sama dengan layar BingX. Hanya perhitungan, tidak mengirim order.</div>
+  <div class="calc-row">
+    <div><label class="lbl">Arah</label><select class="inp" id="bgxArah" onchange="bgxHitung()"><option value="SELL" selected>Sell (short)</option><option value="BUY">Buy (long)</option></select></div>
+    <div><label class="lbl">Leverage (x)</label><input type="number" class="inp" id="bgxLev" value="20" step="1" min="1" oninput="bgxHitung()"></div>
+  </div>
+  <div class="calc-row">
+    <div><label class="lbl">Harga pemicu / entry (USDT)</label><input type="number" class="inp" id="bgxEntry" value="44030" step="1" oninput="bgxHitung()"></div>
+    <div><label class="lbl">Harga SL (USDT)</label><input type="number" class="inp" id="bgxSL" value="46430" step="1" oninput="bgxHitung()"></div>
+  </div>
+  <div class="calc-row">
+    <div><label class="lbl">Jumlah BTC (kelipatan 0,0001)</label><input type="number" class="inp" id="bgxQty" value="0.0001" step="0.0001" min="0.0001" oninput="bgxHitung()"></div>
+    <div><label class="lbl">Atau target rugi (USDT), kosongkan jika tidak dipakai</label><input type="number" class="inp" id="bgxTarget" placeholder="kosongkan" step="0.01" min="0" oninput="bgxHitung()"></div>
+  </div>
+  <div class="calc-row">
+    <div><label class="lbl">Modal tersedia (USDT)</label><input type="number" class="inp" id="bgxModal" value="0.2869" step="0.0001" min="0" oninput="bgxHitung()"></div>
+    <div></div>
+  </div>
+  <div id="bgxMode" style="font-size:10px;color:#E5E7EB;margin-top:4px"></div>
+  <div id="bgxOut" style="font-size:12px;line-height:1.6;margin-top:8px"></div>
+  <div id="bgxWarn" style="font-size:11px;color:#F87171;min-height:14px;margin-top:4px"></div>
+</div>
+<script>
+function bgxF(n,d){return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'-';}
+function bgxHitung(){
+  const g=id=>document.getElementById(id);
+  if(!g('bgxArah')) return;
+  const arah=g('bgxArah').value, lev=parseFloat(g('bgxLev').value), entry=parseFloat(g('bgxEntry').value), sl=parseFloat(g('bgxSL').value), modal=parseFloat(g('bgxModal').value), tr=parseFloat(g('bgxTarget').value);
+  const STEP=0.0001, bawah=n=>Math.floor(n/STEP+1e-9)*STEP;
+  const jarak=Math.abs(sl-entry), warn=[];
+  if(!(entry>0)||!(sl>0)||!(lev>=1)||!(jarak>0)){ g('bgxOut').innerHTML='Isi harga pemicu, harga SL, dan leverage dengan benar.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
+  if(arah==='SELL'?sl<=entry:sl>=entry) warn.push(arah==='SELL'?'Untuk Sell, SL harus di atas harga pemicu.':'Untuk Buy, SL harus di bawah harga pemicu.');
+  let qty;
+  if(tr>0){ qty=bawah(tr/jarak); g('bgxMode').textContent='Jumlah BTC dihitung dari target rugi '+bgxF(tr,2)+' USDT.'; }
+  else { qty=bawah(parseFloat(g('bgxQty').value)||0); g('bgxMode').textContent='Jumlah BTC dari kolom jumlah.'; }
+  if(!(qty>=STEP)){ warn.push('Jumlah BTC minimal 0,0001.'); qty=STEP; }
+  const margin=qty*entry/lev, maxQty=bawah(modal*lev/entry), rugi=jarak*qty;
+  const tp=r=>arah==='SELL'?entry-jarak*r:entry+jarak*r;
+  if(margin>modal) warn.push('Margin '+bgxF(margin,4)+' USDT melebihi modal '+bgxF(modal,4)+' USDT.');
+  const row=(k,v,c)=>'<div style="display:flex;justify-content:space-between;border-bottom:1px solid #2b3328;padding:4px 0"><span style="color:#9aa396">'+k+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b></div>';
+  g('bgxOut').innerHTML=row('Jumlah BTC dipakai',bgxF(qty,4)+' BTC')+row('Jarak SL',bgxF(jarak,0)+' poin')+row('Margin',bgxF(margin,4)+' USDT')+row('Jumlah BTC maksimal dari modal',bgxF(maxQty,4)+' BTC')+row('Rugi jika SL kena','-'+bgxF(rugi,4)+' USDT','#FF6B6B')+row('Rugi sebagai % modal',modal>0?'-'+bgxF(rugi/modal*100,1)+'%':'-','#FF6B6B')+row('RR 1:1 · harga TP / untung',bgxF(tp(1),1)+' · +'+bgxF(jarak*qty,4)+' USDT','#3DDC84')+row('RR 1:2 · harga TP / untung',bgxF(tp(2),1)+' · +'+bgxF(2*jarak*qty,4)+' USDT','#3DDC84');
+  g('bgxWarn').textContent=warn.join(' ');
+}
+bgxHitung();
+</script>
+<div class="calc-row">
       <div>
         <label class="lbl">Pips Dipertaruhkan (SL)</label>
         <input type="number" class="inp" id="calcSL" value="200" step="0.01">
@@ -1085,8 +1131,6 @@ function updXauNote(sel,id){
         <option value="20|60">USDJPY Standar (20 pips)</option>
       </optgroup>
       <optgroup label="BTCUSD">
-        <option value="600|1800">BTC standar sl 600 pips</option>
-        <option value="1200|3600">BTC hard sl 1200 pips</option>
       </optgroup>
       <optgroup label="Forex Medium (SL 20 pips)">
         <option value="20|60">AUDUSD Medium (20 pips)</option>
