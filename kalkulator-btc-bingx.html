@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator BTC (BingX)</title>
+<style>
+:root{--bg:#0d100d;--card:#161a15;--line:#2b3328;--txt:#f2f2ee;--mut:#9aa396;--grn:#3ddc84;--red:#ff6b6b;--gold:#c9a13b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:20px;margin:4px 0 2px;letter-spacing:.04em}
+.sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--gold);letter-spacing:.06em;text-transform:uppercase}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10140f;color:var(--txt);font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.out{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:14px}
+.out .k{color:var(--mut)}
+.out .v{text-align:right;font-weight:700}
+.neg{color:var(--red)}
+.pos{color:var(--grn)}
+.warn{color:var(--red);font-size:12px;margin-top:8px;min-height:16px}
+.note{color:var(--mut);font-size:11px;margin-top:12px;line-height:1.6}
+.mode{font-size:12px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kalkulator BTC · BingX</h1>
+  <div class="sub">Perpetual BTCUSDT, margin USDT, rumus sama dengan layar BingX. Hanya perhitungan, tidak mengirim order.</div>
+
+  <div class="card">
+    <h2>Posisi</h2>
+    <div class="row">
+      <div>
+        <label>Arah</label>
+        <select id="arah">
+          <option value="SELL" selected>Sell (short)</option>
+          <option value="BUY">Buy (long)</option>
+        </select>
+      </div>
+      <div>
+        <label>Leverage (x)</label>
+        <input id="lev" type="number" step="1" min="1" value="20" inputmode="decimal">
+      </div>
+    </div>
+    <label>Harga pemicu / entry (USDT)</label>
+    <input id="entry" type="number" step="1" value="44030" inputmode="decimal">
+    <label>Harga SL (USDT)</label>
+    <input id="sl" type="number" step="1" value="46430" inputmode="decimal">
+  </div>
+
+  <div class="card">
+    <h2>Ukuran dan modal</h2>
+    <label>Jumlah BTC (kelipatan 0,0001)</label>
+    <input id="qty" type="number" step="0.0001" min="0.0001" value="0.0001" inputmode="decimal">
+    <label>Atau target rugi (USDT), kosongkan jika pakai jumlah BTC</label>
+    <input id="targetRugi" type="number" step="0.01" min="0" placeholder="kosongkan" inputmode="decimal">
+    <div class="mode" id="mode"></div>
+    <label>Modal tersedia (USDT)</label>
+    <input id="modal" type="number" step="0.0001" min="0" value="0.2869" inputmode="decimal">
+  </div>
+
+  <div class="card">
+    <h2>Hasil</h2>
+    <div class="out">
+      <div class="k">Jumlah BTC dipakai</div><div class="v" id="oQty">-</div>
+      <div class="k">Jarak SL</div><div class="v" id="oJarak">-</div>
+      <div class="k">Margin</div><div class="v" id="oMargin">-</div>
+      <div class="k">Jumlah BTC maksimal dari modal</div><div class="v" id="oMax">-</div>
+      <div class="k">Rugi jika SL kena</div><div class="v neg" id="oRugi">-</div>
+      <div class="k">Rugi sebagai % modal</div><div class="v neg" id="oRugiPct">-</div>
+    </div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="card">
+    <h2>Target TP (RR)</h2>
+    <div class="out">
+      <div class="k">RR 1:1 · harga TP</div><div class="v" id="tp1">-</div>
+      <div class="k">RR 1:1 · untung jika kena TP</div><div class="v pos" id="u1">-</div>
+      <div class="k">RR 1:2 · harga TP</div><div class="v" id="tp2">-</div>
+      <div class="k">RR 1:2 · untung jika kena TP</div><div class="v pos" id="u2">-</div>
+    </div>
+  </div>
+
+  <div class="note">
+    Hasil ini perkiraan. BingX dapat menambahkan fee, funding (misalnya 0,0055% setiap 8 jam), dan slippage saat pemicu terisi, sehingga angka di layar BingX bisa sedikit berbeda. Dengan jumlah 0,0001 BTC, pemicu 44.030 dan SL 46.430, rugi 0,24 USDT sama dengan layar BingX.
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STEP = 0.0001;
+const f = (n, d) => (isFinite(n) ? n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}) : '-');
+const bulatBawah = n => Math.floor(n / STEP + 1e-9) * STEP;
+
+function hitung() {
+  const arah = $('arah').value;
+  const lev = parseFloat($('lev').value);
+  const entry = parseFloat($('entry').value);
+  const sl = parseFloat($('sl').value);
+  const modal = parseFloat($('modal').value);
+  const targetRugi = parseFloat($('targetRugi').value);
+  const warn = [];
+
+  const jarak = Math.abs(sl - entry);
+  const slValid = arah === 'SELL' ? sl > entry : sl < entry;
+  if (!(entry > 0) || !(sl > 0) || !(lev >= 1) || !(jarak > 0)) {
+    ['oQty','oJarak','oMargin','oMax','oRugi','oRugiPct','tp1','u1','tp2','u2'].forEach(id => $(id).textContent = '-');
+    $('warn').textContent = 'Isi harga pemicu, harga SL, dan leverage dengan benar.';
+    $('mode').textContent = '';
+    return;
+  }
+  if (!slValid) warn.push(arah === 'SELL' ? 'Untuk Sell, SL harus di atas harga pemicu.' : 'Untuk Buy, SL harus di bawah harga pemicu.');
+
+  // Jumlah BTC: dari target rugi jika diisi, jika tidak dari kolom jumlah
+  let qty;
+  if (targetRugi > 0) {
+    qty = bulatBawah(targetRugi / jarak);
+    $('mode').textContent = 'Jumlah BTC dihitung dari target rugi ' + f(targetRugi, 2) + ' USDT.';
+    $('qty').value = qty.toFixed(4);
+  } else {
+    qty = bulatBawah(parseFloat($('qty').value) || 0);
+    $('mode').textContent = 'Jumlah BTC dari kolom jumlah.';
+  }
+  if (!(qty >= STEP)) {
+    warn.push('Jumlah BTC terlalu kecil, minimal 0,0001.');
+    qty = STEP;
+  }
+
+  const margin = qty * entry / lev;
+  const maxQty = bulatBawah(modal * lev / entry);
+  const rugi = jarak * qty;
+  const tp = r => (arah === 'SELL' ? entry - jarak * r : entry + jarak * r);
+
+  $('oQty').textContent = f(qty, 4) + ' BTC';
+  $('oJarak').textContent = f(jarak, 0) + ' poin';
+  $('oMargin').textContent = f(margin, 4) + ' USDT';
+  $('oMax').textContent = f(maxQty, 4) + ' BTC';
+  $('oRugi').textContent = '-' + f(rugi, 4) + ' USDT';
+  $('oRugiPct').textContent = modal > 0 ? '-' + f(rugi / modal * 100, 1) + '%' : '-';
+
+  $('tp1').textContent = f(tp(1), 1);
+  $('u1').textContent = '+' + f(jarak * 1 * qty, 4) + ' USDT';
+  $('tp2').textContent = f(tp(2), 1);
+  $('u2').textContent = '+' + f(jarak * 2 * qty, 4) + ' USDT';
+
+  if (margin > modal) warn.push('Margin ' + f(margin, 4) + ' USDT melebihi modal ' + f(modal, 4) + ' USDT.');
+  $('warn').textContent = warn.join(' ');
+}
+
+['arah','lev','entry','sl','qty','targetRugi','modal'].forEach(id => {
+  $(id).addEventListener('input', hitung);
+  $(id).addEventListener('change', hitung);
+});
+hitung();
+</script>
+</body>
+</html>
