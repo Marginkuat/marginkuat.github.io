@@ -238,6 +238,54 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
 
 </head>
 <body data-akun="mt4">
+<div id="ringkasDepan" style="padding:10px 12px;background:#0B0F0A;border-bottom:1px solid #2b3328"></div>
+<script>
+function rdHitung(rows,bk){
+  const rb=(rows||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
+  rb.sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  let cum=0, peak=0, dd=0, loss=0;
+  rb.forEach(r=>{ const q=parseFloat(r.pips||0)||0; cum+=q; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; if(q<0) loss-=q; });
+  return {n:rb.length, loss:loss, dd:dd, net:cum};
+}
+function rdKartu(judul, sub, modal, rem, loss, dd, peringatan){
+  const pct = rem>0 ? Math.round(loss/rem*100) : 0;
+  let st, warna;
+  if(loss>=rem){ st='⛔ REM tercapai. Stop kirim sinyal sampai bulan berikutnya.'; warna='#F87171'; }
+  else if(peringatan && loss>=peringatan){ st='⚠️ Peringatan di '+peringatan.toLocaleString('id-ID')+' pips. Evaluasi sebelum sinyal baru.'; warna='#FBBF24'; }
+  else if(loss>=rem*0.8){ st='🟡 Mendekati batas REM.'; warna='#FBBF24'; }
+  else { st='✅ Dalam batas REM.'; warna='#4ADE80'; }
+  const f=n=>Math.round(n).toLocaleString('id-ID');
+  return '<div style="flex:1 1 260px;background:#161a15;border:1px solid #2b3328;border-radius:12px;padding:10px 12px">'
+   +'<div style="font-size:12px;font-weight:800;color:#FFFFFF">'+judul+'</div>'
+   +'<div style="font-size:10px;color:#9aa396;margin-bottom:6px">'+sub+'</div>'
+   +'<div style="font-size:11px;line-height:1.7;color:#E5E7EB">'
+   +'Modal minimal (aturan): <b style="color:#FFFFFF">$'+f(modal)+'</b><br>'
+   +'REM bulanan: <b style="color:#FFFFFF">'+f(rem)+' pips</b> ($'+f(rem*0.1)+')<br>'
+   +'Loss kotor bulan ini: <b style="color:'+warna+'">'+f(loss)+' pips</b> ($'+(loss*0.1).toFixed(2)+', '+pct+'% dari REM)<br>'
+   +'DD terdalam bulan ini: <b style="color:#FFFFFF">'+f(dd)+' pips</b> ($'+(dd*0.1).toFixed(2)+')'
+   +'</div>'
+   +'<div style="font-size:11px;font-weight:800;color:'+warna+';margin-top:6px">'+st+'</div>'
+   +'</div>';
+}
+function renderRingkasDepan(){
+  const el=document.getElementById('ringkasDepan'); if(!el) return;
+  try{
+    const bk=bulanKeyNow();
+    const eur=rdHitung((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[], bk);
+    const cry=rdHitung((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[], bk);
+    const v6=eurV6Aktif(), v4c=crypto89BatasRemPips()===1200;
+    el.innerHTML='<div style="font-size:11px;font-weight:800;color:#FDE68A;margin-bottom:8px">📊 RISIKO BULAN INI · untuk analis, investor, dan pengunjung</div>'
+     +'<div style="display:flex;flex-wrap:wrap;gap:10px">'
+     + rdKartu('Datuk EURUSD', (v6?'Aturan V6':'Aturan V5')+' · forex + XAUUSD digabung', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
+     + rdKartu('Datuk Crypto 89', (v4c?'Aturan V4':'Aturan V3')+' · forex', v4c?360:1800, crypto89BatasRemPips(), cry.loss, cry.dd, 0)
+     +'</div>'
+     +'<div style="font-size:9px;color:#9aa396;margin-top:6px">Situs hanya mencatat pelanggaran dan tidak memblokir input sinyal. Angka dolar memakai lot 0,01 (1 pip = $0,10).</div>';
+  }catch(e){ el.innerHTML='<div style="font-size:10px;color:#9aa396">Ringkasan risiko sedang dimuat...</div>'; }
+}
+setTimeout(renderRingkasDepan, 1500);
+setTimeout(renderRingkasDepan, 5000);
+setInterval(renderRingkasDepan, 20000);
+</script>
 <div id="bannerV5">
   <div class="b5-title">📚 ARSIP ATURAN V5 DATUK EURUSD · 1 Des–5 Des 2026</div>
   <div id="bannerV5Status" class="b5-status">Memuat status...</div>
