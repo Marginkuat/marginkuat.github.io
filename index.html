@@ -18987,7 +18987,7 @@ async function perbaruiKriteriaGrup(g){
   else lockHtml='<div style="font-size:10px;color:#FACC15;font-weight:800;margin-top:6px">❗ Kriteria belum dikunci di server.</div>'+(isAdmin?'<button onclick="kunciKriteriaGrup(\''+g+'\')" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:1px solid #34D399;background:transparent;color:#FFFFFF;font-weight:800;cursor:pointer">🔒 Kunci Kriteria Gagal '+namaGrup+'</button>':'');
   const judulK = 'Kriteria Gagal '+namaGrup;
   const kr='<div style="font-size:11px;font-weight:800;color:#FFFFFF;margin-bottom:6px">🛑 '+judulK+'</div>'
-    +'<div style="font-size:10px;color:#E5E7EB;line-height:1.6;margin-bottom:8px">Ukuran: '+L.ukuran+'. Batas: '+L.batasPips.toLocaleString('id-ID')+' pips (= $'+(-L.batasUsd)+'). Berlaku sejak 1 Nov 2026, tanpa batas akhir. Dicek: '+L.cek+'. Situs mencatat dan memberi peringatan, tidak memblokir input sinyal.</div>';
+    +'<div style="font-size:10px;color:#E5E7EB;line-height:1.6;margin-bottom:8px">Ukuran: '+L.ukuran+'. Batas: '+L.batasPips.toLocaleString('id-ID')+' pips (= $'+(-L.batasUsd)+'). Berlaku sejak 1 Nov 2026, tanpa batas akhir. Dicek: '+L.cek+'. Situs mencatat dan memberi peringatan, tidak memblokir input sinyal.'+(g==='FOREX'?'<br><b>'+(crypto89BatasRemPips()===6000?'Modal acuan $1.800':'Modal minimal $360')+'</b> (3 bulan loss semua, akun MC).':'')+'</div>';
   let st;
   if(h.tercapai){
     const catat=snap?'Tercatat di situs: '+new Date(snap.terdeteksiPada).toLocaleString('id-ID')+' pada rugi bersih '+f1(snap.netPips)+' pips.':(bacaOk?'Belum tercatat di situs (perlu login admin untuk mencatat).':'Belum bisa dicek, koneksi bermasalah.');
@@ -19001,7 +19001,7 @@ async function perbaruiKriteriaGrup(g){
     +(tg.skorAda?((tg.skorOk?'✅':'○')+' Target skor resmi asli tercapai'):'⬜ Target skor resmi asli belum diatur')+'<br>'
     +(okRugi?'✅':'❌')+' Rugi bersih tidak mencapai '+L.batasPips.toLocaleString('id-ID')+' pips<br>'
     +((tg.semua&&okRugi)?'<b style="color:#4ADE80">Sejauh ini memenuhi. Keputusan akhir di akhir bulan.</b>':'<b style="color:#FACC15">Belum memenuhi.</b>')+'</div>';
-  box.innerHTML=kr+st+sukHtml+lockHtml;
+  box.innerHTML=(g==='FOREX'&&h.tercapai?kotakStopXAU('rugi','RUGI '+L.batasPips.toLocaleString('id-ID')+' PIPS SUDAH TERCAPAI','Rugi bersih bulan ini '+f1(h.netPips)+' pips. Stop kirim sinyal baru sampai bulan berikutnya. Situs mencatat, tidak memblokir input.'):'')+kr+st+sukHtml+lockHtml;
 }
 async function kunciKriteriaGrup(g){ await kunciAturanResmi(kriteriaGrup(g).versi); await perbaruiKriteriaGrup(g); }
 // Entry pending: harga terisi berbeda dari harga pending lebih dari 15% jarak SL aturan = masuk market / tidak sesuai pending.
