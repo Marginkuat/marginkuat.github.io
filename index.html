@@ -1072,37 +1072,37 @@ function updXauNote(sel,id){
 
     <div class="graph-card" id="bgxCard" style="border:1.5px solid #FBBF24">
   <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:6px">₿ Kalkulator BTC · seperti BingX</div>
-  <div style="font-size:10px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Isi harga entry, SL dan TP otomatis terhitung. Perpetual BTCUSDT, margin USDT. Hanya perhitungan, tidak mengirim order.</div>
+  <div style="font-size:10px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">SL tetap 1200 poin. Isi harga entry, harga SL dan TP otomatis terhitung. Perpetual BTCUSDT, margin USDT. Hanya perhitungan, tidak mengirim order.</div>
   <div class="calc-row">
     <div><label class="lbl">Arah</label><select class="inp" id="bgxArah" onchange="bgxHitung()"><option value="SELL" selected>Sell (short)</option><option value="BUY">Buy (long)</option></select></div>
     <div><label class="lbl">Leverage (x)</label><input type="number" class="inp" id="bgxLev" value="20" step="1" min="1" oninput="bgxHitung()"></div>
   </div>
   <div class="calc-row">
     <div><label class="lbl">Harga entry (USDT)</label><input type="number" class="inp" id="bgxEntry" value="" placeholder="contoh 44030" step="1" oninput="bgxHitung()"></div>
-    <div><label class="lbl">Preset SL</label><select class="inp" id="bgxPreset" onchange="bgxPresetPilih()"><option value="custom">Isi sendiri</option><option value="600" selected>BTC standar · SL 600</option><option value="1200">BTC hard · SL 1200</option></select></div>
+    <div><label class="lbl">SL (poin, tetap)</label><div class="inp" style="display:flex;align-items:center;font-weight:800;color:#FBBF24">1200</div></div>
   </div>
   <div class="calc-row">
-    <div><label class="lbl">SL (poin)</label><input type="number" class="inp" id="bgxSLPoin" value="600" step="1" min="1" oninput="bgxHitung()"></div>
     <div><label class="lbl">Jumlah BTC (kelipatan 0,0001)</label><input type="number" class="inp" id="bgxQty" value="0.0001" step="0.0001" min="0.0001" oninput="bgxHitung()"></div>
+    <div><label class="lbl">Atau target rugi (USDT), kosongkan jika tidak dipakai</label><input type="number" class="inp" id="bgxTarget" placeholder="kosongkan" step="0.01" min="0" oninput="bgxHitung()"></div>
   </div>
   <div class="calc-row">
-    <div><label class="lbl">Atau target rugi (USDT), kosongkan jika tidak dipakai</label><input type="number" class="inp" id="bgxTarget" placeholder="kosongkan" step="0.01" min="0" oninput="bgxHitung()"></div>
     <div><label class="lbl">Modal tersedia (USDT)</label><input type="number" class="inp" id="bgxModal" value="0.2869" step="0.0001" min="0" oninput="bgxHitung()"></div>
+    <div></div>
   </div>
   <div id="bgxMode" style="font-size:10px;color:#E5E7EB;margin-top:4px"></div>
   <div id="bgxOut" style="font-size:12px;line-height:1.6;margin-top:8px"></div>
   <div id="bgxWarn" style="font-size:11px;color:#F87171;min-height:14px;margin-top:4px"></div>
 </div>
 <script>
+const BGX_SL_POIN = 1200;
 function bgxF(n,d){return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'-';}
-function bgxPresetPilih(){ const v=document.getElementById('bgxPreset').value; if(v!=='custom') document.getElementById('bgxSLPoin').value=v; bgxHitung(); }
 function bgxHitung(){
   const g=id=>document.getElementById(id);
   if(!g('bgxArah')) return;
-  const arah=g('bgxArah').value, lev=parseFloat(g('bgxLev').value), entry=parseFloat(g('bgxEntry').value), jarak=parseFloat(g('bgxSLPoin').value), modal=parseFloat(g('bgxModal').value), tr=parseFloat(g('bgxTarget').value);
+  const arah=g('bgxArah').value, lev=parseFloat(g('bgxLev').value), entry=parseFloat(g('bgxEntry').value), jarak=BGX_SL_POIN, modal=parseFloat(g('bgxModal').value), tr=parseFloat(g('bgxTarget').value);
   const STEP=0.0001, bawah=n=>Math.floor(n/STEP+1e-9)*STEP, warn=[];
-  if(!(entry>0)){ g('bgxOut').innerHTML='Isi harga entry, SL dan TP akan terhitung otomatis.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
-  if(!(jarak>0)||!(lev>=1)){ g('bgxOut').innerHTML='Isi SL (poin) dan leverage dengan benar.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
+  if(!(entry>0)){ g('bgxOut').innerHTML='Isi harga entry, harga SL dan TP akan terhitung otomatis.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
+  if(!(lev>=1)){ g('bgxOut').innerHTML='Isi leverage dengan benar.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
   const sell = arah==='SELL';
   const slHarga = sell ? entry+jarak : entry-jarak;
   const tp = r => sell ? entry-jarak*r : entry+jarak*r;
