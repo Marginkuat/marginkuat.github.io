@@ -19102,12 +19102,25 @@ async function perbaruiStatusV7E(){
 }
 async function kunciV7E(){ await kunciAturanResmi('v7-eurusd'); await perbaruiStatusV7E(); }
 setTimeout(()=>{ try{ perbaruiStatusV7E(); }catch(e){} }, 3000);
+function pasangV7(){
+  const ref=document.getElementById('ringkasDepan'); if(!ref) return;
+  let box=document.getElementById('aturanResmiV7Box');
+  if(!box){
+    box=document.createElement('div'); box.id='aturanResmiV7Box'; box.style.cssText='margin:12px 0';
+    box.innerHTML=blokV7E();
+    ref.insertAdjacentElement('afterend', box);
+    perbaruiStatusV7E();
+  }
+  box.style.display=(document.body.getAttribute('data-akun')||'')==='analis' ? '' : 'none';
+}
+setTimeout(pasangV7, 1200);
+setInterval(pasangV7, 3000);
 function pasangV4(){
   if(document.getElementById('aturanResmiV4')) return;
   const sisip=document.getElementById('aturanResmiV31')||document.getElementById('aturanResmiV3'); if(!sisip) return;
   const isi=ISI_ATURAN_V4.map(([judul,butir])=>'<div style="font-weight:800;margin-top:10px">'+judul+'</div><ol style="padding-left:18px;margin:4px 0">'+butir.map(b=>'<li>'+b+'</li>').join('')+'</ol>').join('');
   const box=document.createElement('div'); box.id='aturanResmiV4'; box.style.cssText='margin:12px 0';
-  box.innerHTML=blokV7E()+blokV6E()+'<details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px">'
+  box.innerHTML=blokV6E()+'<details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px">'
    +'<summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📚 ARSIP ATURAN V4 — DATUK EURUSD · 1 Nov–5 Des 2026 ▸</summary>'
    +'<div style="font-size:11px;color:#FFFFFF;line-height:1.7;padding-bottom:12px">'
    +'<div style="font-size:10px;color:#E5E7EB;margin-bottom:8px">Aturan ini berlaku mulai 1 November 2026, 00:00, dan menggantikan v3 serta v3.1 untuk penilaian sinyal. v3 dan v3.1 tetap tersimpan utuh sebagai riwayat dan tidak diubah. Dipisah dari v3 Datuk Crypto 89. Aturan MT4 adalah akun terpisah dan tidak disinkronkan.</div>'
