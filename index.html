@@ -302,6 +302,7 @@ setTimeout(renderRingkasDepan, 5000);
 setInterval(renderRingkasDepan, 20000);
 try{ new MutationObserver(()=>renderRingkasDepan()).observe(document.body,{attributes:true,attributeFilter:['data-akun']}); }catch(e){}
 setInterval(function(){ const el=document.getElementById('bannerDdAtas_crypto89'); if(el && (document.body.getAttribute('data-akun')||'')==='crypto89'){ try{ el.innerHTML=bannerCryptoGabung(0); }catch(e){} } }, 20000);
+setInterval(function(){ const el=document.getElementById('bannerDdAtasAnalis'); if(el && (document.body.getAttribute('data-akun')||'')==='analis' && eurV6Aktif()){ try{ el.innerHTML=bannerEurGabung(0); }catch(e){} } }, 20000);
 </script>
 <div id="bannerV5">
   <div class="b5-title">📚 ARSIP ATURAN V5 DATUK EURUSD · 1 Des–5 Des 2026</div>
@@ -19797,9 +19798,22 @@ function bannerCryptoGabung(dd3){
   if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', info+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
   return kotak('#14532D','#4ADE80','✅ LANJUT', info+' Sisa '+f(sisa)+' pips sebelum stop.');
 }
+function bannerEurGabung(dd3){
+  const bk=bulanKeyNow();
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  let loss=0, cum=0, peak=0, dd=0; rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; cum+=q; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; if(q<0) loss-=q; });
+  const rem=eurRemTotal(), per=1000, sisa=rem-loss;
+  const f=n=>Math.round(n).toLocaleString('id-ID');
+  const pct=rem>0?Math.round(loss/rem*100):0;
+  const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
+  const info='Loss kotor bulan ini '+f(loss)+' dari '+f(rem)+' pips ('+pct+'%). DD terdalam bulan ini '+f(dd)+' pips (info, bukan batas).';
+  if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', info+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
+  if(loss>=per) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', info+' Sudah di atas '+f(per)+' pips. Evaluasi sebelum sinyal baru. Sisa '+f(sisa)+' pips sebelum stop.');
+  return kotak('#14532D','#4ADE80','✅ LANJUT', info+' Sisa '+f(sisa)+' pips sebelum stop.');
+}
 function bannerDdKurvaAkun(dd3, akun){
   if(akun==='crypto89') return bannerCryptoGabung(dd3);
-  if(akun!=='crypto89') return bannerDdKurva(dd3);
+  if(akun!=='crypto89') return (eurV6Aktif()?bannerEurGabung(dd3):bannerDdKurva(dd3));
   const p=dd3.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
   const info='DD bulan ini '+p+' pips (≈ '+ddUsdTeks(dd3)+')';
