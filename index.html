@@ -303,7 +303,7 @@ function renderRingkasDepan(){
       const eur=rdHitung((cachedSinyalAnalis.XAUUSD)||[], bk);
       const v6=eurV6Aktif();
       el.innerHTML='<div style="font-size:11px;font-weight:800;color:#FDE68A;margin-bottom:8px">📊 RISIKO BULAN INI · Datuk EURUSD</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
-        + rdKartu('Datuk EURUSD', (v6?'Aturan V6':'Aturan V5')+' · forex + XAUUSD digabung · '+eur.n+' order tertutup', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
+        + rdKartu('Datuk EURUSD', (v6?'Aturan V7':'Aturan V5')+' · forex + XAUUSD digabung · '+eur.n+' order tertutup', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
         + '</div>';
     } else {
       const cry=rdHitung((cachedSinyalAnalis.FOREX)||[], bk);
@@ -2221,7 +2221,7 @@ function renderInvCalcDisclaimer(){
     <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px" id="secBatasDD">
       <div style="font-size:10px;color:#E5E7EB;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">🛡️ Cek Batas Kerugian (Syarat Investor)</div>
       <div data-chan="FOREX" style="font-size:9px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Aturan v4 Datuk Crypto 89 (berlaku 1 Desember 2026): hanya mengandalkan buffer. REM bulanan 1.200 pips (= $120 pada lot 0,01), modal minimal $360 (3 bulan loss semua). Otomatis dari sinyal closed yang di-input di bawah; loss dihitung berdasarkan tanggal <b>Closed at</b>. Investor & admin sama-sama bisa cek; angka aturan sudah terkunci.</div>
-<div data-chan="XAUUSD" style="font-size:9px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Aturan v4 Datuk EURUSD (dikunci 10 November 2026): hanya mengandalkan buffer. REM bulanan forex 4.500 pips ($450) dan XAUUSD 20.000 pips ($2.000) pada lot 0,01; modal investor $7.350 (forex $1.350 + emas $6.000, 3 bulan order loss semua). Otomatis dari sinyal closed yang di-input di bawah; loss dihitung berdasarkan tanggal <b>Closed at</b>. Investor &amp; admin sama-sama bisa cek; angka aturan sudah terkunci.</div>
+<div data-chan="XAUUSD" style="font-size:9px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Aturan v7 Datuk EURUSD (berlaku 6 Des 2026): REM gabungan forex dan XAUUSD 2.350 pips per bulan (loss kotor), peringatan di 1.000 pips, modal minimal $705 (3 bulan × $235) pada lot 0,01. Otomatis dari sinyal closed yang di-input di bawah; loss dihitung berdasarkan tanggal <b>Closed at</b>. Investor &amp; admin sama-sama bisa cek. Teks resmi ada di bagian Aturan Resmi V6 di atas.</div>
 <div data-chan="V2OFF" style="display:none !important">Modal acuan = modal MINIMAL agar kerugian maksimal 1 bulan tidak lebih dari 6% (dihitung otomatis dari aturan v2), TIDAK memakai saldo akun/sen di situs ini. Otomatis dari sinyal closed yang di-input di bawah. Dihitung dalam $ (pips × nilai pip lot acuan), drawdown (DD) diukur dari PUNCAK bersih bulan itu. Loss dihitung berdasarkan tanggal <b>Closed at</b>. Investor & admin sama-sama bisa cek; hanya admin yang bisa ubah batas.</div>
       <div style="background:var(--bg0);border:1px dashed var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px">
         <div style="font-size:10px;color:#E5E7EB;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">🧮 Masukkan Modal Anda di Sini</div>
@@ -18332,7 +18332,7 @@ function aturanResmiV31(){
 }
 async function kunciAturanResmi(ver){
   if(!isAdmin){toast('❌ Harus masuk sebagai Admin untuk mengunci aturan');return;}
-  const A=ver==='v6-eurusd'?aturanResmiV6E():ver==='v4-crypto89'?aturanResmiV4C():ver==='kriteria-gagal-crypto89-v4'?KRITERIA_GAGAL_CRYPTO89_V4:(ver==='v5'?aturanResmiV5():((ver==='kriteria-gagal-crypto89'?KRITERIA_GAGAL_CRYPTO89:(ver==='kriteria-gagal-v4'?kriteriaGagalV4():(ver==='v4'?aturanResmiV4():ver==='v3-crypto89'?aturanResmiV3C():(ver==='v3.1'?aturanResmiV31():(ver==='v3'?aturanResmiV3():(ver==='v2'?aturanResmiV2():aturanResmiV1()))))))));
+  const A=ver==='v6-eurusd'?aturanResmiV6E():ver==='v7-eurusd'?aturanResmiV7E():ver==='v4-crypto89'?aturanResmiV4C():ver==='kriteria-gagal-crypto89-v4'?KRITERIA_GAGAL_CRYPTO89_V4:(ver==='v5'?aturanResmiV5():((ver==='kriteria-gagal-crypto89'?KRITERIA_GAGAL_CRYPTO89:(ver==='kriteria-gagal-v4'?kriteriaGagalV4():(ver==='v4'?aturanResmiV4():ver==='v3-crypto89'?aturanResmiV3C():(ver==='v3.1'?aturanResmiV31():(ver==='v3'?aturanResmiV3():(ver==='v2'?aturanResmiV2():aturanResmiV1()))))))));
   if(cachedAturanKunci.riwayat.some(x=>x.versi===A.versi)){ toast('🔒 Versi '+A.versi+' sudah terkunci. Perubahan aturan harus lewat versi baru.'); return; }
   const hash=await hitungSidikJariAturan(A);
   if(!hash){ toast('❌ Browser ini tidak mendukung SHA-256 (perlu HTTPS). Kunci dibatalkan.'); return; }
@@ -18987,8 +18987,8 @@ function aturanResmiV6E(){
     aturan:['FOREX: SL 30 pips TP 60 pips (AUDUSD, NZDUSD, USDCHF); SL 45 pips TP 90 pips (AUDJPY, CADJPY, EURUSD). RR 1:2.','XAUUSD: SL 200 pips, TP 400 pips (RR 1:2). Setup lain dicatat sebagai pelanggaran.','Maksimal 5 order per hari dan 100 order per bulan, per channel.','Rem harian XAUUSD: 2 loss dalam sehari, XAUUSD berhenti sampai besok.','Tenggang 15% dari SL dan TP rencana.','Order hanya boleh ditutup kena SL atau TP.','REM gabungan forex dan XAUUSD: 2.350 pips per bulan (loss kotor), wajib stop. Peringatan di 1.000 pips.','Kriteria gagal dihapus. Situs hanya mencatat, tidak memblokir input.','Modal minimal $705 (3 bulan × $235, akun MC). Lot 0,01 (1 pip = $0,10).'] });
 }
 function blokV6E(){
-  return `<details open style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px;margin-bottom:10px">
-  <summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📜 ATURAN RESMI V6 — DATUK EURUSD · berlaku 6 Des 2026 ▸</summary>
+  return `<details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px;margin-bottom:10px">
+  <summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📦 ARSIP ATURAN V6 — DATUK EURUSD (terkunci, sudah diganti V7) ▸</summary>
   <div style="font-size:10px;color:#E5E7EB;line-height:1.6;padding-bottom:12px">
   <b>FOREX (SL, TP, dan pair)</b><br>1. SL 30 pips, TP 60 pips: AUDUSD, NZDUSD, USDCHF.<br>2. SL 45 pips, TP 90 pips: AUDJPY, CADJPY, EURUSD.<br>3. Order sah hanya jika memakai SL dan TP tersebut dengan RR 1:2.<br><br>
   <b>XAUUSD</b><br>1. Setup sah: SL 200 pips dan TP 400 pips (RR 1:2). Setup lain dicatat sebagai pelanggaran.<br>2. Rem harian XAUUSD: 2 loss dalam sehari, XAUUSD berhenti sampai besok. Hanya order yang sudah terbuka yang dihitung.<br><br>
@@ -19008,12 +19008,48 @@ async function perbaruiStatusV6E(){
 }
 async function kunciV6E(){ await kunciAturanResmi('v6-eurusd'); await perbaruiStatusV6E(); }
 setTimeout(()=>{ try{ perbaruiStatusV6E(); }catch(e){} }, 3000);
+function aturanResmiV7E(){
+  return Object.assign({}, aturanResmiV6E(), { versi:'v7-eurusd', ditetapkan:'7 Desember 2026', berlakuSejak:'2026-12-06T00:00', menggantikan:'v6-eurusd',
+    rem:{ batasRugiPips:2350, peringatanPips:1000 }, modalUsd:705, kriteriaGagal:null,
+    pencatatan:{ mode:'catat', blokirInput:false, tempat:'audit kepatuhan (Rekap kepatuhan)' },
+    aturan:[
+      'FOREX: SL 30 pips TP 60 pips (AUDUSD, NZDUSD, USDCHF); SL 45 pips TP 90 pips (AUDJPY, CADJPY, EURUSD). RR 1:2.',
+      'XAUUSD: SL 200 pips, TP 400 pips (RR 1:2). Setup lain dicatat sebagai pelanggaran.',
+      'Maksimal 5 order per hari dan 100 order per bulan, per channel.',
+      'Rem harian XAUUSD: 2 loss dalam sehari, XAUUSD berhenti sampai besok.',
+      'Tenggang 15% dari SL dan TP rencana.',
+      'Order hanya boleh ditutup kena SL atau TP.',
+      'REM gabungan forex dan XAUUSD: 2.350 pips per bulan (loss kotor), wajib stop. Peringatan di 1.000 pips.',
+      'Trade 1 sampai 5 Desember 2026 dihitung ke REM bulan ini (angka REM sama dengan V6).',
+      'Order yang sudah terbuka saat REM tercapai tetap diikuti sampai kena SL atau TP. Tidak boleh membuka order baru.',
+      'Pending: maksimal 2 posisi (pending dan running). Pending yang sudah running tidak boleh dibatalkan atau ditutup manual. Pending melebihi 2 dicatat sebagai pelanggaran.',
+      'Sinyal baru yang dibuat setelah REM tercapai dicatat sebagai pelanggaran.',
+      'Kriteria gagal dihapus. Situs hanya mencatat, tidak memblokir input.',
+      'Modal minimal $705 (3 bulan × $235). Lot 0,01 (1 pip = $0,10).'
+    ] });
+}
+function blokV7E(){
+  const A=aturanResmiV7E();
+  const isi=A.aturan.map(function(t,i){ return (i+1)+'. '+t; }).join('<br>');
+  return '<details open style="border:1.5px solid #FBBF24;border-radius:12px;background:var(--bg0);padding:0 12px;margin-bottom:10px">'
+   +'<summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#FBBF24;letter-spacing:.4px">📜 ATURAN RESMI V7 — DATUK EURUSD · berlaku 6 Des 2026 ▸</summary>'
+   +'<div style="font-size:10px;color:#E5E7EB;line-height:1.6;padding-bottom:12px">'+isi+'<div id="v7StatusKunci" style="margin-top:10px"></div></div></details>';
+}
+async function perbaruiStatusV7E(){
+  const el=document.getElementById('v7StatusKunci'); if(!el) return;
+  try{ if(typeof loadAturanKunci==='function') await loadAturanKunci(); }catch(e){}
+  const c=((cachedAturanKunci&&cachedAturanKunci.riwayat)||[]).find(x=>x.versi==='v7-eurusd');
+  if(c){ el.innerHTML='<div style="font-size:11px;color:#4ADE80;font-weight:800">🔒 Terkunci pada '+new Date(c.dikunciPada).toLocaleString('id-ID')+'</div><div style="font-size:9px;color:#E5E7EB;word-break:break-all">Sidik jari: '+(c.hash||'-')+'</div>'; return; }
+  el.innerHTML='<div style="font-size:11px;color:#FACC15;font-weight:800">❗ Belum dikunci di server.</div>'+(isAdmin?'<button onclick="kunciV7E()" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:1.5px solid #FBBF24;background:transparent;color:#FFFFFF;font-size:11px;font-weight:800;cursor:pointer">🔒 Kunci Aturan V7</button>':'');
+}
+async function kunciV7E(){ await kunciAturanResmi('v7-eurusd'); await perbaruiStatusV7E(); }
+setTimeout(()=>{ try{ perbaruiStatusV7E(); }catch(e){} }, 3000);
 function pasangV4(){
   if(document.getElementById('aturanResmiV4')) return;
   const sisip=document.getElementById('aturanResmiV31')||document.getElementById('aturanResmiV3'); if(!sisip) return;
   const isi=ISI_ATURAN_V4.map(([judul,butir])=>'<div style="font-weight:800;margin-top:10px">'+judul+'</div><ol style="padding-left:18px;margin:4px 0">'+butir.map(b=>'<li>'+b+'</li>').join('')+'</ol>').join('');
   const box=document.createElement('div'); box.id='aturanResmiV4'; box.style.cssText='margin:12px 0';
-  box.innerHTML=blokV6E()+'<details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px">'
+  box.innerHTML=blokV7E()+blokV6E()+'<details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px">'
    +'<summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📚 ARSIP ATURAN V4 — DATUK EURUSD · 1 Nov–5 Des 2026 ▸</summary>'
    +'<div style="font-size:11px;color:#FFFFFF;line-height:1.7;padding-bottom:12px">'
    +'<div style="font-size:10px;color:#E5E7EB;margin-bottom:8px">Aturan ini berlaku mulai 1 November 2026, 00:00, dan menggantikan v3 serta v3.1 untuk penilaian sinyal. v3 dan v3.1 tetap tersimpan utuh sebagai riwayat dan tidak diubah. Dipisah dari v3 Datuk Crypto 89. Aturan MT4 adalah akun terpisah dan tidak disinkronkan.</div>'
@@ -19584,14 +19620,15 @@ function renderBannerInputXAU(){
   if(!b){
     b=document.createElement('div'); b.id='bannerInputXAU';
     b.style.cssText='margin:10px 0 14px;border:1.5px solid #34D399;border-radius:10px;padding:10px 11px;background:#0F1A12';
-    b.innerHTML='<div style="font-size:11px;font-weight:800;color:#FFFFFF;margin-bottom:6px">📖 BACA DULU: Aturan v4 Datuk EURUSD</div>'
-      +'<div style="font-size:10px;color:#E5E7EB;line-height:1.6">'
-      +'• Forex: maks 5 order close per hari dan 100 per bulan. SL 30 pips untuk AUDUSD, NZDUSD, USDCHF. SL 45 pips untuk AUDJPY, CADJPY, EURUSD. TP = 2 × SL.<br>'
-      +'• XAUUSD: maks 5 order close per hari dan 100 per bulan. SL 200 pips, TP 400 pips (berlaku 1 Nov 2026).<br>'
-      +'• REM bulanan: forex 4.500 pips ($450), XAUUSD 20.000 pips ($2.000), total $2.450.<br>'
-      +'• Kriteria gagal: rugi bersih bulan kalender mencapai -3.000 pips (-$300). Situs hanya mencatat dan memberi peringatan, tidak memblokir input sinyal.<br>'
-      +'• Status yang boleh hanya: running, kena SL, atau kena TP. Sinyal running tidak bisa ditutup manual.<br>'
-      +'• Pips dan VP boleh diketik. Jika berbeda dari nilai rencana, situs mencatat pelanggaran.</div>'
+b.innerHTML='<div style="font-size:11px;font-weight:800;color:#FFFFFF;margin-bottom:6px">📖 BACA DULU: Aturan v7 Datuk EURUSD</div>'
++'<div style="font-size:10px;color:#E5E7EB;line-height:1.6">'
++'• Forex: maks 5 order per hari dan 100 per bulan. SL 30 pips untuk AUDUSD, NZDUSD, USDCHF. SL 45 pips untuk AUDJPY, CADJPY, EURUSD. TP = 2 × SL.<br>'
++'• XAUUSD: maks 5 order per hari dan 100 per bulan. SL 200 pips, TP 400 pips (RR 1:2).<br>'
++'• Rem harian XAUUSD: 2 loss dalam sehari, XAUUSD berhenti sampai besok.<br>'
++'• REM gabungan forex dan XAUUSD: 2.350 pips per bulan (loss kotor), wajib stop. Peringatan di 1.000 pips. Modal minimal $705.<br>'
++'• Pending: maksimal 2 posisi (pending dan running). Pending yang sudah running tidak boleh dibatalkan atau ditutup manual.<br>'
++'• Status yang boleh hanya: running, kena SL, atau kena TP. Sinyal running tidak bisa ditutup manual.<br>'
++'• Sinyal baru setelah REM tercapai dicatat sebagai pelanggaran. Pips dan VP boleh diketik. Jika berbeda dari nilai rencana, situs mencatat pelanggaran. Situs hanya mencatat, tidak memblokir input.</div>';
       +'<div id="bannerStatusXAU" style="margin-top:8px"></div>'
       +'<div style="font-size:10px;margin-top:6px"><span onclick="var e=document.getElementById(\'aturanResmiV4\');if(e)e.scrollIntoView({behavior:\'smooth\'});" style="color:#34D399;text-decoration:underline;cursor:pointer">Buka kartu aturan lengkap</span></div>';
     const desc=sec.parentNode&&sec.parentNode.nextElementSibling;
@@ -19698,7 +19735,7 @@ function renderRingkasV4(){
   };
   const v6=eurV6Aktif(), lossAll=rb.reduce((x,r)=>{ const q=parseFloat(r.pips||0); return q<0? x-q : x; },0);
   box.innerHTML='<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #34D399">'
-   +'<div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px">📋 RINGKAS ATURAN '+(v6?'V6':'V4')+' — DATUK EURUSD · BULAN INI</div>'
+   +'<div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px">📋 RINGKAS ATURAN '+(v6?'V7':'V4')+' — DATUK EURUSD · BULAN INI</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">'
     +seg('Forex (6 pair)', rb.filter(r=>!isAu(r)), V4_REM.FX.rem, V4_MODAL.FX)
     
