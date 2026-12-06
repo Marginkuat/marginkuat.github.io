@@ -271,6 +271,8 @@ function rdKartu(judul, sub, modal, rem, loss, dd, peringatan){
 let rdLoadTried=false;
 function renderRingkasDepan(){
   const el=document.getElementById('ringkasDepan'); if(!el) return;
+  const akun=document.body.getAttribute('data-akun')||'';
+  if(akun!=='analis' && akun!=='crypto89'){ el.innerHTML=''; return; }
   const adaData=!!(cachedSinyalAnalis&&((cachedSinyalAnalis.XAUUSD||[]).length||(cachedSinyalAnalis.FOREX||[]).length));
   if(!adaData){
     if(!rdLoadTried && typeof loadSinyalAnalis==='function'){ rdLoadTried=true; try{ Promise.resolve(loadSinyalAnalis()).then(()=>renderRingkasDepan()).catch(()=>{}); }catch(e){} }
@@ -279,20 +281,26 @@ function renderRingkasDepan(){
   }
   try{
     const bk=bulanKeyNow();
-    const eur=rdHitung((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[], bk);
-    const cry=rdHitung((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[], bk);
-    const v6=eurV6Aktif(), v4c=crypto89BatasRemPips()===1200;
-    el.innerHTML='<div style="font-size:11px;font-weight:800;color:#FDE68A;margin-bottom:8px">📊 RISIKO BULAN INI · untuk analis, investor, dan pengunjung</div>'
-     +'<div style="display:flex;flex-wrap:wrap;gap:10px">'
-     + rdKartu('Datuk EURUSD', (v6?'Aturan V6':'Aturan V5')+' · forex + XAUUSD digabung · '+eur.n+' order tertutup', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
-     + rdKartu('Datuk Crypto 89', (v4c?'Aturan V4':'Aturan V3')+' · forex · '+cry.n+' order tertutup', v4c?360:1800, crypto89BatasRemPips(), cry.loss, cry.dd, 0)
-     +'</div>'
-     +'<div style="font-size:9px;color:#9aa396;margin-top:6px">Situs hanya mencatat pelanggaran dan tidak memblokir input sinyal. Angka dolar memakai lot 0,01 (1 pip = $0,10).</div>';
+    if(akun==='analis'){
+      const eur=rdHitung((cachedSinyalAnalis.XAUUSD)||[], bk);
+      const v6=eurV6Aktif();
+      el.innerHTML='<div style="font-size:11px;font-weight:800;color:#FDE68A;margin-bottom:8px">📊 RISIKO BULAN INI · Datuk EURUSD</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
+        + rdKartu('Datuk EURUSD', (v6?'Aturan V6':'Aturan V5')+' · forex + XAUUSD digabung · '+eur.n+' order tertutup', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
+        + '</div>';
+    } else {
+      const cry=rdHitung((cachedSinyalAnalis.FOREX)||[], bk);
+      const v4c=crypto89BatasRemPips()===1200;
+      el.innerHTML='<div style="font-size:11px;font-weight:800;color:#FDE68A;margin-bottom:8px">📊 RISIKO BULAN INI · Datuk Crypto 89</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
+        + rdKartu('Datuk Crypto 89', (v4c?'Aturan V4':'Aturan V3')+' · forex · '+cry.n+' order tertutup', v4c?360:1800, crypto89BatasRemPips(), cry.loss, cry.dd, 0)
+        + '</div>';
+    }
+    el.innerHTML += '<div style="font-size:9px;color:#9aa396;margin-top:6px">Situs hanya mencatat pelanggaran dan tidak memblokir input sinyal. Angka dolar memakai lot 0,01 (1 pip = $0,10).</div>';
   }catch(e){ el.innerHTML='<div style="font-size:10px;color:#9aa396">Ringkasan risiko sedang dimuat...</div>'; }
 }
 setTimeout(renderRingkasDepan, 1500);
 setTimeout(renderRingkasDepan, 5000);
 setInterval(renderRingkasDepan, 20000);
+try{ new MutationObserver(()=>renderRingkasDepan()).observe(document.body,{attributes:true,attributeFilter:['data-akun']}); }catch(e){}
 </script>
 <div id="bannerV5">
   <div class="b5-title">📚 ARSIP ATURAN V5 DATUK EURUSD · 1 Des–5 Des 2026</div>
