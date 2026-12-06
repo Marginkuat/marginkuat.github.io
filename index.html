@@ -1100,55 +1100,78 @@ function updXauNote(sel,id){
     <div style="font-size:11px;color:#E5E7EB;margin-bottom:14px;line-height:1.5">Risk dikunci flat 5% di semua level (lebih agresif dari kalkulator Umum 2% di atas). Isi bebas — tentukan sendiri berapa pips yang dipertaruhkan (SL), target (TP), dan lot. Hasil $ dan VP terhitung otomatis.</div>
 
     <div class="graph-card" id="bgxCard" style="border:1.5px solid #FBBF24">
-  <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:6px">₿ Kalkulator BTC · seperti BingX</div>
-  <div style="font-size:10px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Pilih SL 1200 atau 400 poin. Isi harga entry, harga SL dan TP otomatis terhitung. Perpetual BTCUSDT, margin USDT. Hanya perhitungan, tidak mengirim order.</div>
-  <div class="calc-row">
-    <div><label class="lbl">Arah</label><select class="inp" id="bgxArah" onchange="bgxHitung()"><option value="SELL" selected>Sell (short)</option><option value="BUY">Buy (long)</option></select></div>
-    <div><label class="lbl">Leverage (x)</label><input type="number" class="inp" id="bgxLev" value="20" step="1" min="1" oninput="bgxHitung()"></div>
-  </div>
-  <div class="calc-row">
-    <div><label class="lbl">Harga entry (USDT)</label><input type="number" class="inp" id="bgxEntry" value="" placeholder="contoh 44030" step="1" oninput="bgxHitung()"></div>
-    <div><label class="lbl">SL (poin)</label><select class="inp" id="bgxSLPilih" onchange="bgxHitung()"><option value="400">400 poin (1200 ÷ 3)</option><option value="1200" selected>1200 poin (hard)</option><option value="2400">2400 poin (1200 × 2)</option></select></div>
-  </div>
-  <div class="calc-row">
-    <div><label class="lbl">Jumlah BTC (kelipatan 0,0001)</label><input type="number" class="inp" id="bgxQty" value="0.0001" step="0.0001" min="0.0001" oninput="bgxHitung()"></div>
-    <div><label class="lbl">Atau target rugi (USDT), kosongkan jika tidak dipakai</label><input type="number" class="inp" id="bgxTarget" placeholder="kosongkan" step="0.01" min="0" oninput="bgxHitung()"></div>
-  </div>
-  <div class="calc-row">
-    <div><label class="lbl">Modal tersedia (USDT)</label><input type="number" class="inp" id="bgxModal" value="0.2869" step="0.0001" min="0" oninput="bgxHitung()"></div>
-    <div></div>
-  </div>
-  <div id="bgxMode" style="font-size:10px;color:#E5E7EB;margin-top:4px"></div>
-  <div id="bgxOut" style="font-size:12px;line-height:1.6;margin-top:8px"></div>
-  <div id="bgxWarn" style="font-size:11px;color:#F87171;min-height:14px;margin-top:4px"></div>
+  <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:6px">🪙 Kalkulator XAUT / BTC · seperti BingX</div>
+<div style="font-size:10px;color:#E5E7EB;margin-bottom:10px;line-height:1.5">Isi harga entry dan harga SL. Jika kolom harga SL diisi, SL memakai harga itu. Jika kosong, SL memakai poin. Hanya perhitungan, tidak mengirim order.</div>
+<div class="calc-row">
+  <div><label class="lbl">Aset</label><select class="inp" id="bgxAset" onchange="bgxHitung()"><option value="XAUT" selected>XAUT (emas, USDT)</option><option value="BTC">BTC (BTCUSDT)</option></select></div>
+  <div><label class="lbl">Arah</label><select class="inp" id="bgxArah" onchange="bgxHitung()"><option value="SELL" selected>Sell (short)</option><option value="BUY">Buy (long)</option></select></div>
+</div>
+<div class="calc-row">
+  <div><label class="lbl">Leverage (x)</label><input type="number" class="inp" id="bgxLev" value="35" step="1" min="1" oninput="bgxHitung()"></div>
+  <div><label class="lbl">Modal tersedia (USDT)</label><input type="number" class="inp" id="bgxModal" value="0.3042" step="0.0001" min="0" oninput="bgxHitung()"></div>
+</div>
+<div class="calc-row">
+  <div><label class="lbl">Harga entry (USDT)</label><input type="number" class="inp" id="bgxEntry" value="3789" placeholder="contoh 3789" step="0.1" oninput="bgxHitung()"></div>
+  <div><label class="lbl">Harga SL (USDT), kosongkan jika pakai poin</label><input type="number" class="inp" id="bgxSLHarga" value="3809" placeholder="contoh 3809" step="0.1" oninput="bgxHitung()"></div>
+</div>
+<div class="calc-row">
+  <div><label class="lbl">SL poin (dipakai jika harga SL kosong)</label><select class="inp" id="bgxSLPilih" onchange="bgxHitung()"><option value="400">400 poin</option><option value="1200" selected>1200 poin</option><option value="2400">2400 poin</option></select></div>
+  <div><label class="lbl">Jumlah aset (XAUT atau BTC)</label><input type="number" class="inp" id="bgxQty" value="0.002707" step="0.000001" min="0.000001" oninput="bgxHitung()"></div>
+</div>
+<div class="calc-row">
+  <div><label class="lbl">Atau target rugi (USDT), kosongkan jika tidak dipakai</label><input type="number" class="inp" id="bgxTarget" placeholder="kosongkan" step="0.01" min="0" oninput="bgxHitung()"></div>
+  <div></div>
+</div>
+<div id="bgxMode" style="font-size:10px;color:#E5E7EB;margin-top:4px"></div>
+<div id="bgxOut" style="font-size:12px;line-height:1.6;margin-top:8px"></div>
+<div id="bgxWarn" style="font-size:11px;color:#F87171;min-height:14px;margin-top:4px"></div>
 </div>
 <script>
 function bgxF(n,d){return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'-';}
 function bgxHitung(){
   const g=id=>document.getElementById(id);
   if(!g('bgxArah')) return;
-  const arah=g('bgxArah').value, lev=parseFloat(g('bgxLev').value), entry=parseFloat(g('bgxEntry').value), jarak=parseFloat(g('bgxSLPilih').value)||1200, modal=parseFloat(g('bgxModal').value), tr=parseFloat(g('bgxTarget').value);
-  const STEP=0.0001, bawah=n=>Math.floor(n/STEP+1e-9)*STEP, warn=[];
-  if(!(entry>0)){ g('bgxOut').innerHTML='Isi harga entry, harga SL dan TP akan terhitung otomatis.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
-  if(!(lev>=1)){ g('bgxOut').innerHTML='Isi leverage dengan benar.'; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; return; }
-  const sell = arah==='SELL';
-  const slHarga = sell ? entry+jarak : entry-jarak;
+  const aset=g('bgxAset').value, arah=g('bgxArah').value, sell=arah==='SELL';
+  const lev=parseFloat(g('bgxLev').value), entry=parseFloat(g('bgxEntry').value), modal=parseFloat(g('bgxModal').value), tr=parseFloat(g('bgxTarget').value);
+  const slInput=parseFloat(g('bgxSLHarga').value), poin=parseFloat(g('bgxSLPilih').value)||1200;
+  const STEP = aset==='XAUT' ? 0.000001 : 0.0001;
+  const satuan = aset==='XAUT' ? 'XAUT' : 'BTC';
+  const dq = aset==='XAUT' ? 6 : 4;
+  const bawah=n=>Math.floor(n/STEP+1e-9)*STEP, warn=[];
+  g('bgxQty').step=STEP; g('bgxQty').min=STEP;
+  const kosong=(out)=>{ g('bgxOut').innerHTML=out; g('bgxWarn').textContent=''; g('bgxMode').textContent=''; };
+  if(!(entry>0)){ kosong('Isi harga entry, harga SL dan TP akan terhitung otomatis.'); return; }
+  if(!(lev>=1)){ kosong('Isi leverage dengan benar.'); return; }
+  let slHarga, jarak, modeTeks;
+  if(slInput>0){
+    slHarga=slInput; jarak=Math.abs(slInput-entry);
+    if((sell && slInput<=entry) || (!sell && slInput>=entry)) warn.push('Harga SL ada di sisi yang salah untuk arah '+(sell?'Sell':'Buy')+'.');
+    modeTeks='SL dari harga langsung, jarak '+bgxF(jarak,2)+' USDT.';
+  } else {
+    jarak=poin; slHarga = sell ? entry+jarak : entry-jarak;
+    modeTeks='SL dari '+poin+' poin.';
+    if(aset==='XAUT') warn.push('Untuk XAUT, isi harga SL langsung. Pilihan poin hanya untuk BTC.');
+  }
+  if(!(jarak>0)){ kosong('Harga SL harus berbeda dari harga entry.'); return; }
   const tp = r => sell ? entry-jarak*r : entry+jarak*r;
   let qty;
-  if(tr>0){ qty=bawah(tr/jarak); g('bgxMode').textContent='Jumlah BTC dihitung dari target rugi '+bgxF(tr,2)+' USDT.'; }
-  else { qty=bawah(parseFloat(g('bgxQty').value)||0); g('bgxMode').textContent='Jumlah BTC dari kolom jumlah.'; }
-  if(!(qty>=STEP)){ warn.push('Jumlah BTC minimal 0,0001.'); qty=STEP; }
+  if(tr>0){ qty=bawah(tr/jarak); modeTeks+=' Jumlah dihitung dari target rugi '+bgxF(tr,2)+' USDT.'; }
+  else { qty=bawah(parseFloat(g('bgxQty').value)||0); }
+  if(!(qty>=STEP)){ warn.push('Jumlah '+satuan+' minimal '+STEP+'.'); qty=STEP; }
   const margin=qty*entry/lev, maxQty=bawah(modal*lev/entry), rugi=jarak*qty;
+  const pctRugi = modal>0 ? rugi/modal*100 : 0;
   if(margin>modal) warn.push('Margin '+bgxF(margin,4)+' USDT melebihi modal '+bgxF(modal,4)+' USDT.');
+  if(pctRugi>=10) warn.push('Satu kali SL menghabiskan '+bgxF(pctRugi,1)+'% dari modal.');
+  g('bgxMode').textContent=modeTeks;
   const row=(k,v,c)=>'<div style="display:flex;justify-content:space-between;border-bottom:1px solid #2b3328;padding:4px 0"><span style="color:#9aa396">'+k+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b></div>';
-  g('bgxOut').innerHTML = row('Harga SL', bgxF(slHarga,1), '#FF6B6B')
-   + row('Harga TP RR 1:1', bgxF(tp(1),1), '#3DDC84')
-   + row('Harga TP RR 1:2', bgxF(tp(2),1), '#3DDC84')
-   + row('Jumlah BTC dipakai', bgxF(qty,4)+' BTC')
+  g('bgxOut').innerHTML = row('Harga SL', bgxF(slHarga,2), '#FF6B6B')
+   + row('Harga TP RR 1:1', bgxF(tp(1),2), '#3DDC84')
+   + row('Harga TP RR 1:2', bgxF(tp(2),2), '#3DDC84')
+   + row('Jumlah '+satuan+' dipakai', bgxF(qty,dq)+' '+satuan)
    + row('Margin', bgxF(margin,4)+' USDT')
-   + row('Jumlah BTC maksimal dari modal', bgxF(maxQty,4)+' BTC')
+   + row('Jumlah maksimal dari modal (teori, tanpa biaya)', bgxF(maxQty,dq)+' '+satuan)
    + row('Rugi jika SL kena', '-'+bgxF(rugi,4)+' USDT', '#FF6B6B')
-   + row('Rugi sebagai % modal', modal>0?'-'+bgxF(rugi/modal*100,1)+'%':'-', '#FF6B6B')
+   + row('Rugi sebagai % modal', modal>0?'-'+bgxF(pctRugi,1)+'%':'-', '#FF6B6B')
    + row('Untung jika TP 1:1', '+'+bgxF(jarak*qty,4)+' USDT', '#3DDC84')
    + row('Untung jika TP 1:2', '+'+bgxF(2*jarak*qty,4)+' USDT', '#3DDC84');
   g('bgxWarn').textContent=warn.join(' ');
@@ -19817,7 +19840,24 @@ function bannerCryptoGabung(dd3){
   if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', info+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
   return kotak('#14532D','#4ADE80','✅ LANJUT', info+' Sisa '+f(sisa)+' pips sebelum stop.');
 }
-function bannerEurGabung(dd3){
+function bannerXauInfo(){
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[]).filter(r=>r.status!=='running' && String(r.simbol||'').toUpperCase()==='XAUUSD');
+  const bk=bulanKeyNow();
+  const d=new Date(); const hariIni=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  let lossBulan=0, lossHari=0;
+  rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; if(q>=0) return; const t=String(r.tanggal||'').slice(0,10); if(t.slice(0,7)===bk) lossBulan+=-q; if(t===hariIni) lossHari++; });
+  const rem=eurRemTotal(); const f=n=>Math.round(n).toLocaleString('id-ID');
+  const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
+  const pct=rem>0?Math.round(lossBulan/rem*100):0;
+  const info='XAUUSD loss kotor bulan ini '+f(lossBulan)+' pips ('+pct+'% dari REM gabungan '+f(rem)+'). XAUUSD hari ini: '+lossHari+' loss dari 2.';
+  let out='';
+  if(lossHari>=2) out+=kotak('#7F1D1D','#F87171','⛔ XAUUSD BERHENTI HARI INI', info+' Aturan 2 loss per hari: XAUUSD berhenti sampai besok. Forex tetap boleh.');
+  else if(lossHari===1) out+=kotak('#78350F','#FBBF24','⚠️ XAUUSD: 1 loss hari ini', info+' Satu loss lagi, XAUUSD berhenti sampai besok.');
+  if(lossBulan>=1000) out+=kotak('#7F1D1D','#F87171','⛔ XAUUSD sudah lebih dari 1.000 pips', info+' Rencana Anda: XAUUSD berhenti dan pindah ke forex. Ini rencana pribadi, belum tertulis sebagai aturan.');
+  else if(lossBulan>=800) out+=kotak('#78350F','#FBBF24','⚠️ XAUUSD mendekati 1.000 pips', info);
+  return out;
+}
+function bannerEurUtama(dd3){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
   let loss=0, cum=0, peak=0, dd=0; rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; cum+=q; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; if(q<0) loss-=q; });
@@ -19826,10 +19866,20 @@ function bannerEurGabung(dd3){
   const pct=rem>0?Math.round(loss/rem*100):0;
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
   const info='Loss kotor bulan ini '+f(loss)+' dari '+f(rem)+' pips ('+pct+'%). DD terdalam bulan ini '+f(dd)+' pips (info, bukan batas).';
-  if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', info+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
-  if(loss>=per) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', info+' Sudah di atas '+f(per)+' pips. Evaluasi sebelum sinyal baru. Sisa '+f(sisa)+' pips sebelum stop.');
-  return kotak('#14532D','#4ADE80','✅ LANJUT', info+' Sisa '+f(sisa)+' pips sebelum stop.');
+  const dnow=new Date(), today=dnow.getFullYear()+'-'+String(dnow.getMonth()+1).padStart(2,'0')+'-'+String(dnow.getDate()).padStart(2,'0');
+  let xLoss=0, xN=0, xHari=0;
+  rows.forEach(r=>{ if(String(r.simbol||'XAUUSD').toUpperCase()!=='XAUUSD') return; const q=parseFloat(r.pips||0)||0; if(q<0){ xLoss+=-q; xN++; if(String(r.tanggal||'').slice(0,10)===today) xHari++; } });
+  const xLine='<br><b style="color:#FFFFFF">XAU:</b> loss kotor bulan ini '+f(xLoss)+' pips ('+xN+' SL). Loss hari ini '+xHari+' dari 2.';
+  let xWarn='';
+  if(xHari>=2) xWarn='<br><b style="color:#FCA5A5">⛔ XAU: 2 loss hari ini. XAU berhenti sampai besok.</b>';
+  else if(xLoss>=1000) xWarn='<br><b style="color:#FDE68A">⚠️ XAU sudah 1.000 pips loss kotor (pemicu pribadi). Stop XAU, lanjut forex.</b>';
+  else if(loss+200>=rem) xWarn='<br><b style="color:#FCA5A5">⛔ SL XAU berikutnya (200) akan melewati REM bulan ini.</b>';
+  const infoX=info+xLine+xWarn;
+  if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', infoX+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
+  if(loss>=per) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', infoX+' Sudah di atas '+f(per)+' pips. Evaluasi sebelum sinyal baru. Sisa '+f(sisa)+' pips sebelum stop.');
+  return kotak('#14532D','#4ADE80','✅ LANJUT', infoX+' Sisa '+f(sisa)+' pips sebelum stop.');
 }
+function bannerEurGabung(dd3){ return bannerEurUtama(dd3)+bannerXauInfo(); }
 function bannerDdKurvaAkun(dd3, akun){
   if(akun==='crypto89') return bannerCryptoGabung(dd3);
   if(akun!=='crypto89') return (eurV6Aktif()?bannerEurGabung(dd3):bannerDdKurva(dd3));
