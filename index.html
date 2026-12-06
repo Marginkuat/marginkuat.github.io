@@ -256,7 +256,7 @@ function rdKartu(judul, sub, modal, rem, loss, dd, peringatan){
   else if(loss>=rem*0.8){ st='🟡 Mendekati batas REM.'; warna='#FBBF24'; }
   else { st='✅ Dalam batas REM.'; warna='#4ADE80'; }
   const f=n=>Math.round(n).toLocaleString('id-ID');
-  return '<div style="flex:1 1 260px;background:#161a15;border:1px solid #2b3328;border-radius:12px;padding:10px 12px">'
+  return '<div style="flex:1 1 260px;background:#161a15;border:'+(loss>=rem?'2px solid #F87171':(peringatan&&loss>=peringatan?'2px solid #FBBF24':'1px solid #2b3328'))+';border-radius:12px;padding:10px 12px">'
    +'<div style="font-size:12px;font-weight:800;color:#FFFFFF">'+judul+'</div>'
    +'<div style="font-size:10px;color:#9aa396;margin-bottom:6px">'+sub+'</div>'
    +'<div style="font-size:11px;line-height:1.7;color:#E5E7EB">'
@@ -301,6 +301,7 @@ setTimeout(renderRingkasDepan, 1500);
 setTimeout(renderRingkasDepan, 5000);
 setInterval(renderRingkasDepan, 20000);
 try{ new MutationObserver(()=>renderRingkasDepan()).observe(document.body,{attributes:true,attributeFilter:['data-akun']}); }catch(e){}
+setInterval(function(){ const el=document.getElementById('bannerDdAtas_crypto89'); if(el && (document.body.getAttribute('data-akun')||'')==='crypto89'){ try{ el.innerHTML=bannerCryptoGabung(0); }catch(e){} } }, 20000);
 </script>
 <div id="bannerV5">
   <div class="b5-title">📚 ARSIP ATURAN V5 DATUK EURUSD · 1 Des–5 Des 2026</div>
@@ -19784,8 +19785,9 @@ function taruhBannerDdAtas(html, akun){
 // Banner DD per akun. EURUSD: peringatan 1.500 dan batas 2.000. Crypto 89: batas 1.500 saja, tanpa dolar.
 function bannerCryptoGabung(dd3){
   const bk=bulanKeyNow();
-  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
-  let loss=0; rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; if(q<0) loss-=q; });
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  let loss=0, cum=0, peak=0, dd=0; rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; cum+=q; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; if(q<0) loss-=q; });
+  dd3=dd;
   const rem=crypto89BatasRemPips(), sisa=rem-loss;
   const f=n=>Math.round(n).toLocaleString('id-ID');
   const p=(isFinite(dd3)?dd3:0).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:0});
