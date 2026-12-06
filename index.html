@@ -19774,7 +19774,21 @@ function taruhBannerDdAtas(html, akun){
   }
 }
 // Banner DD per akun. EURUSD: peringatan 1.500 dan batas 2.000. Crypto 89: batas 1.500 saja, tanpa dolar.
+function bannerCryptoGabung(dd3){
+  const bk=bulanKeyNow();
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
+  let loss=0; rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; if(q<0) loss-=q; });
+  const rem=crypto89BatasRemPips(), sisa=rem-loss;
+  const f=n=>Math.round(n).toLocaleString('id-ID');
+  const p=(isFinite(dd3)?dd3:0).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:0});
+  const pct=rem>0?Math.round(loss/rem*100):0;
+  const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
+  const info='Loss kotor bulan ini '+f(loss)+' dari '+f(rem)+' pips ('+pct+'%). DD terdalam bulan ini '+p+' pips (info, bukan batas).';
+  if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', info+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
+  return kotak('#14532D','#4ADE80','✅ LANJUT', info+' Sisa '+f(sisa)+' pips sebelum stop.');
+}
 function bannerDdKurvaAkun(dd3, akun){
+  if(akun==='crypto89') return bannerCryptoGabung(dd3);
   if(akun!=='crypto89') return bannerDdKurva(dd3);
   const p=dd3.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
