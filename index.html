@@ -272,15 +272,15 @@ function rdWrTabel(rows, bk){
   const rb=(rows||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
   if(!rb.length) return '<div style="font-size:10px;color:#9aa396;margin-top:10px">Belum ada trade tertutup bulan ini.</div>';
   const g={};
-  rb.forEach(r=>{ const k=String(r.simbol||'XAUUSD').toUpperCase(); const q=parseFloat(r.pips||0)||0; if(!g[k]) g[k]={n:0,w:0,l:0,be:0,net:0}; const o=g[k]; o.n++; o.net+=q; if(q>0) o.w++; else if(q<0) o.l++; else o.be++; });
+  rb.forEach(r=>{ const k=String(r.simbol||'XAUUSD').toUpperCase(); const q=parseFloat(r.pips||0)||0; if(!g[k]) g[k]={n:0,w:0,l:0,be:0,net:0,lk:0}; const o=g[k]; o.n++; o.net+=q; if(q>0) o.w++; else if(q<0){ o.l++; o.lk+=-q; } else o.be++; });
   const keys=Object.keys(g).sort();
-  const tot={n:0,w:0,l:0,be:0,net:0}; keys.forEach(k=>{ const o=g[k]; tot.n+=o.n; tot.w+=o.w; tot.l+=o.l; tot.be+=o.be; tot.net+=o.net; });
+  const tot={n:0,w:0,l:0,be:0,net:0,lk:0}; keys.forEach(k=>{ const o=g[k]; tot.n+=o.n; tot.w+=o.w; tot.l+=o.l; tot.be+=o.be; tot.net+=o.net; tot.lk+=o.lk; });
   const wr=o=>o.n?(o.w/o.n*100).toFixed(1)+'%':'-';
   const net=n=>(n>=0?'+':'')+(Math.round(n*10)/10).toLocaleString('id-ID');
-  const baris=(nama,o,bold)=>'<tr'+(bold?' style="font-weight:800;color:#FFFFFF;border-top:1px solid #2b3328"':'')+'><td style="padding:4px">'+nama+'</td><td align="right">'+o.n+'</td><td align="right">'+o.w+'</td><td align="right">'+o.l+'</td><td align="right">'+wr(o)+'</td><td align="right" style="color:'+(o.net>=0?'#4ADE80':'#F87171')+'">'+net(o.net)+'</td></tr>';
+  const baris=(nama,o,bold)=>'<tr'+(bold?' style="font-weight:800;color:#FFFFFF;border-top:1px solid #2b3328"':'')+'><td style="padding:4px">'+nama+'</td><td align="right">'+o.n+'</td><td align="right">'+o.w+'</td><td align="right">'+o.l+'</td><td align="right">'+wr(o)+'</td><td align="right">'+(Math.round(o.lk*10)/10).toLocaleString('id-ID')+'</td><td align="right" style="color:'+(o.net>=0?'#4ADE80':'#F87171')+'">'+net(o.net)+'</td></tr>';
   return '<div style="margin-top:10px;background:#161a15;border:1px solid #2b3328;border-radius:12px;padding:10px 12px;overflow-x:auto">'
    +'<div style="font-size:12px;font-weight:800;color:#FFFFFF;margin-bottom:6px">📈 WIN RATE PER PAIR · bulan ini</div>'
-   +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:#E5E7EB"><tr style="color:#9aa396"><th align="left" style="padding:4px">Pair</th><th align="right">Trade</th><th align="right">Menang</th><th align="right">Kalah</th><th align="right">WR</th><th align="right">Net pips</th></tr>'
+   +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:#E5E7EB"><tr style="color:#9aa396"><th align="left" style="padding:4px">Pair</th><th align="right">Trade</th><th align="right">Menang</th><th align="right">Kalah</th><th align="right">WR</th><th align="right">Loss kotor</th><th align="right">Net pips</th></tr>'
    + keys.map(k=>baris(k,g[k],false)).join('') + baris('TOTAL',tot,true)
    +'</table>'
    +'<div style="font-size:9px;color:#9aa396;margin-top:6px">WR = menang ÷ total trade. Trade impas (0 pips) tidak dihitung menang. Data diambil dari trade yang sudah tercatat di situs.</div>'
@@ -312,7 +312,7 @@ function renderRingkasDepan(){
         + rdKartu('Datuk Crypto 89', (v4c?'Aturan V4':'Aturan V3')+' · forex · '+cry.n+' order tertutup', v4c?360:1800, crypto89BatasRemPips(), cry.loss, cry.dd, 0)
         + '</div>';
     }
-    if(akun==='analis') el.innerHTML += rdWrTabel(cachedSinyalAnalis.XAUUSD, bk);
+    el.innerHTML += rdWrTabel(akun==='analis' ? cachedSinyalAnalis.XAUUSD : cachedSinyalAnalis.FOREX, bk);
     el.innerHTML += '<div style="font-size:9px;color:#9aa396;margin-top:6px">Situs hanya mencatat pelanggaran dan tidak memblokir input sinyal. Angka dolar memakai lot 0,01 (1 pip = $0,10).</div>';
   }catch(e){ el.innerHTML='<div style="font-size:10px;color:#9aa396">Ringkasan risiko sedang dimuat...</div>'; }
 }
