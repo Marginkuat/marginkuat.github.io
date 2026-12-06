@@ -16772,7 +16772,7 @@ loadTahunanPengelolaProfil();
 // Setting disimpan di app_settings key 'batas_dd_XAUUSD' / 'batas_dd_FOREX' (JSON).
 // ══════════════════════════════════════════════════════════════════════
 const BATAS_DD_DEFAULT={
-  XAUUSD:{modal:7350, lot:0.01, stopUsd:432, warnUsd:216, riskLossUsd:50, maxLossPerHari:1},   // Datuk EURUSD (Aturan v4): modal $7.350 (emas $6.000 + forex $1.350). Stop, peringatan, dan risiko di sini tidak dipakai untuk Datuk EURUSD, karena v4 hanya mengandalkan buffer
+  XAUUSD:{modal:705, lot:0.01, stopUsd:235, warnUsd:100, riskLossUsd:0, maxLossPerHari:999},   // Datuk EURUSD (Aturan v7): modal minimal $705, REM $235, peringatan $100. Stop, peringatan, dan risiko di sini tidak dipakai untuk Datuk EURUSD, karena v4 hanya mengandalkan buffer
   FOREX: {modal:5000, lot:0.01, stopUsd:crypto89BatasRemPips()*0.1, warnUsd:crypto89BatasRemPips()*0.05, riskLossUsd:5.5, maxLossPerHari:1}   // Datuk Crypto 89: stop mengikuti REM aturan berlaku (6.000 pips sampai 30 Nov, 1.200 pips mulai 1 Des)
 };
 let cachedBatasDD={XAUUSD:Object.assign({},BATAS_DD_DEFAULT.XAUUSD), FOREX:Object.assign({},BATAS_DD_DEFAULT.FOREX)};
@@ -16829,6 +16829,7 @@ function eurModalMin(){ return eurV6Aktif()?705:V4_MODAL.TOTAL; }
 function eurPeringatanBox(net){ return '<div style="background:#3B2A05;border:2px solid #FBBF24;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12px;color:#FDE68A;line-height:1.5"><b>⚠️ Peringatan: rugi bersih bulan ini '+fmtPips1(net)+' pips (peringatan di 1.000 pips).</b><br>Situs hanya mencatat. Input sinyal tidak diblokir. Order yang tidak sesuai aturan V6 dicatat sebagai pelanggaran.</div>'; }
 function batasAktifXAUUSD(){ return {modal:eurModalMin(), stopUsd:eurRemTotal()}; }
 function batasAturanV2(g){
+if(g==='XAUUSD' && eurV6Aktif()) return {modal:705, lot:0.01, stopUsd:235, warnUsd:100, riskLossUsd:0, maxLossPerHari:999};
   const R=FOREX_REM_V2, E=METODE_DEF['H4-500'], f=remForexBatas(g,R);
   const stopPips=3000;   // Datuk EURUSD & Datuk Crypto 89: 3000 pips ($300), acuan $5.000
   const stopUsd=Math.round(stopPips*0.1*100)/100;                       // lot 0,01: 1 pip = $0,10
@@ -16952,7 +16953,7 @@ function renderBatasDDSim(){
   const wrap=document.getElementById('batasDDSimWrap'); if(!wrap) return;
   const mEl=document.getElementById('batasDDModalInv'), lEl=document.getElementById('batasDDLotInv');
   try{ if(mEl && mEl.dataset.init!=='1'){ mEl.dataset.init='1'; const sm=localStorage.getItem('bdd_modal_inv'), sl=localStorage.getItem('bdd_lot_inv'); if(sm&&!mEl.value) mEl.value=sm; if(sl&&lEl&&!lEl.value) lEl.value=sl; } }catch(e){}
-  const modal=parseFloat(mEl&&mEl.value); const _kt=kanalTampil(); const _acuan=(_kt.length===1&&_kt[0]==='FOREX')?aturanResmiV3C().modalUsd:((_kt.length===1&&_kt[0]==='XAUUSD')?V4_MODAL.TOTAL:batasAktifXAUUSD().modal); const lotAuto=Math.max(0.01,Math.floor(modal/_acuan+1e-9)*0.01); const lot=Math.max(0.01,parseFloat(lEl&&lEl.value)||(isFinite(modal)?lotAuto:0.01));
+  const modal=parseFloat(mEl&&mEl.value); const _kt=kanalTampil(); const _acuan=(_kt.length===1&&_kt[0]==='FOREX')?aturanResmiV3C().modalUsd:((_kt.length===1&&_kt[0]==='XAUUSD')?eurModalMin():batasAktifXAUUSD().modal); const lotAuto=Math.max(0.01,Math.floor(modal/_acuan+1e-9)*0.01); const lot=Math.max(0.01,parseFloat(lEl&&lEl.value)||(isFinite(modal)?lotAuto:0.01));
   try{ if(isFinite(modal)&&modal>0){ localStorage.setItem('bdd_modal_inv',String(modal)); localStorage.setItem('bdd_lot_inv',String(lot)); } }catch(e){}
   if(!isFinite(modal)||modal<=0){ wrap.innerHTML='<div style="font-size:10px;color:#E5E7EB;text-align:center">Isi modal Anda untuk melihat risikonya.</div>'; return; }
   if(lot<=0){ wrap.innerHTML='<div style="font-size:10px;color:#F87171">Lot tidak valid.</div>'; return; }
@@ -16965,7 +16966,7 @@ function renderBatasDDSim(){
     const stop=(_v3?(g==='FOREX'?REM_TAMPIL_V3[g]*0.1:eurRemTotal()):c.stopUsd)*k, loss1=c.riskLossUsd*k, ddNow=h.curDD*k, ddMax=h.maxDD*k, cum=h.cum*k;
     const pStop=stop/modal*100, pLoss=loss1/modal*100, pNow=ddNow/modal*100, pMax=ddMax/modal*100;
     const [wr,tx]=nilai(pStop);
-    const minM=_v3?(g==='FOREX'?aturanResmiV3C().modalUsd:V4_MODAL.TOTAL):batasAturanV2(g).modal, syaratOk=modal>=minM;
+    const minM=_v3?(g==='FOREX'?aturanResmiV3C().modalUsd:eurModalMin()):batasAturanV2(g).modal, syaratOk=modal>=minM;
     if(_v3){
       const rowsV=(cachedSinyalAnalis[g]||[]).filter(r=>r.status!=='running' && bulanKeyOf(r.tanggal)===bulanKey && String(r.tanggal)>='2026-11-01');
       const netP=rowsV.reduce((x,r)=>x+parseFloat(r.pips||0),0), lossP=rowsV.reduce((x,r)=>{const q=parseFloat(r.pips||0);return q<0?x-q:x;},0);
@@ -17746,7 +17747,63 @@ function auditChannelV3(g,bk){
   }
   return hasil;
 }
+// ══ AUDIT ATURAN V7 — DATUK EURUSD (hanya mencatat pelanggaran, TIDAK memblokir input) ══
+const V7_SLTP={AUDUSD:{sl:30,tp:60},NZDUSD:{sl:30,tp:60},USDCHF:{sl:30,tp:60},AUDJPY:{sl:45,tp:90},CADJPY:{sl:45,tp:90},EURUSD:{sl:45,tp:90},XAUUSD:{sl:200,tp:400}};
+const V7_REM_PIPS=2350, V7_TOL=0.15;
+function auditChannelV7(g,bk){
+  const hasil={flags:[], n:0, rencana:0, belakangan:[], diaudit:true};
+  const rows=(cachedSinyalAnalis[g]||[]).filter(r=>r.status!=='running' && bulanKeyOf(r.tanggal)===bk);
+  hasil.n=rows.length;
+  if(!rows.length) return hasil;
+  const buka=r=>auditWaktu(r.tanggalBuka||r.tanggal, r.jamBuka||r.jam);
+  const tutup=r=>auditWaktu(r.tanggal, r.jam);
+  const rank={indikasi:0,kuat:1,pasti:2};
+  const flagOf=r=>{ let f=hasil.flags.find(z=>z.r===r); if(!f){ f={r:r, nm:(r.simbol||'(tanpa nama)').toUpperCase(), sev:'indikasi', masalah:[], pra:false, retro:false}; hasil.flags.push(f); } return f; };
+  const tambah=(r,sev,aturan,detail)=>{ const f=flagOf(r); if(rank[sev]>rank[f.sev]) f.sev=sev; f.masalah.push({sev:sev, retroDet:'', aturan:aturan, detail:detail}); };
+  const urut=rows.slice().sort((a,b)=>buka(a)-buka(b));
+  // (A) pair dan SL/TP rencana sesuai daftar V7
+  urut.forEach(r=>{
+    const nm=(r.simbol||'').toUpperCase(), A=V7_SLTP[nm];
+    if(r.slPips!=null && r.tpPips!=null) hasil.rencana++;
+    if(!A){ tambah(r,'pasti','Pair di luar daftar aturan V7','"'+nm+'" tidak ada di daftar aturan V7.'); return; }
+    if(r.slPips!=null && r.tpPips!=null){
+      const sl=parseFloat(r.slPips), tp=parseFloat(r.tpPips);
+      if(Math.abs(sl-A.sl)>0.5 || Math.abs(tp-A.tp)>0.5) tambah(r,'pasti','SL/TP rencana tidak sesuai aturan V7','Rencana SL '+sl+' / TP '+tp+'; aturan '+nm+' SL '+A.sl+' / TP '+A.tp+'.');
+    }
+    // (B) hasil harus kena SL atau TP (toleransi 15%); penutupan manual dicatat
+    const pp=parseFloat(r.pips||0);
+    if(pp<0 && Math.abs(-pp-A.sl)>A.sl*V7_TOL) tambah(r,'pasti','Ditutup tidak kena SL (penutupan manual?)','Rugi '+(-pp)+' pips, SL aturan '+A.sl+' (toleransi 15%).');
+    if(pp>0 && Math.abs(pp-A.tp)>A.tp*V7_TOL) tambah(r,'pasti','Ditutup tidak kena TP (penutupan manual?)','Untung '+pp+' pips, TP aturan '+A.tp+' (toleransi 15%).');
+  });
+  // (C) jatah order: 5 per hari, 100 per bulan (dihitung urut waktu buka)
+  const cntHari={}; let cntBulan=0;
+  urut.forEach(r=>{
+    const t=String(r.tanggalBuka||r.tanggal).slice(0,10);
+    cntHari[t]=(cntHari[t]||0)+1; cntBulan++;
+    if(cntHari[t]>5) tambah(r,'pasti','Melebihi 5 order per hari','Order ke-'+cntHari[t]+' pada '+t+'.');
+    if(cntBulan>100) tambah(r,'pasti','Melebihi 100 order per bulan','Order ke-'+cntBulan+' bulan ini.');
+  });
+  // (D) XAUUSD: setelah 2 loss di hari yang sama, tidak boleh buka XAUUSD lagi
+  urut.forEach(r=>{
+    if((r.simbol||'').toUpperCase()!=='XAUUSD') return;
+    const tg=String(r.tanggalBuka||r.tanggal).slice(0,10), bx=buka(r);
+    const lossDulu=urut.filter(y=>y!==r && (y.simbol||'').toUpperCase()==='XAUUSD' && parseFloat(y.pips||0)<0 && String(y.tanggal).slice(0,10)===tg && tutup(y)<=bx).length;
+    if(lossDulu>=2) tambah(r,'pasti','XAUUSD dibuka setelah 2 loss hari ini','Sudah ada '+lossDulu+' loss XAUUSD pada '+tg+' sebelum order ini dibuka.');
+  });
+  // (E) setelah loss kotor gabungan mencapai REM 2.350, order baru dicatat sebagai pelanggaran
+  let lk=0, pemicu=null;
+  rows.slice().sort((a,b)=>tutup(a)-tutup(b)).forEach(r=>{
+    const pp=parseFloat(r.pips||0); if(pp<0) lk+=-pp;
+    if(!pemicu && lk>=V7_REM_PIPS) pemicu=tutup(r);
+  });
+  if(pemicu) urut.forEach(r=>{ if(buka(r)>pemicu) tambah(r,'pasti','Order dibuka setelah REM 2.350 tercapai','Loss kotor gabungan sudah mencapai '+V7_REM_PIPS+' pips sebelum order ini dibuka.'); });
+  // (F) input yang tidak sesuai (dari form) tetap dicatat sebagai indikasi
+  urut.forEach(r=>{ if(r.pelanggaranInput) tambah(r,'indikasi','Input tidak sesuai arah/SL-TP', r.pelanggaranInput+' · cek ulang dengan MT4'); });
+  hasil.flags.sort((a,b)=>buka({r:a.r})-buka({r:b.r}));
+  return hasil;
+}
 function auditChannel(g,bk){
+  if(g==='XAUUSD' && String(bk)>='2026-12') return auditChannelV7(g,bk);
  if(String(bk)>='2026-11') return auditChannelV3(g,bk);
   const V=aturanBulan(bk), AA=V.AA, R=V.R, hasil={flags:[], n:0, rencana:0, belakangan:[], diaudit:true};
   const rows=(cachedSinyalAnalis[g]||[]).filter(r=>r.status!=='running' && bulanKeyOf(r.tanggal)===bk && String(r.tanggal)>=awalAturan(bk));
@@ -19025,7 +19082,8 @@ function aturanResmiV7E(){
       'Pending: maksimal 2 posisi (pending dan running). Pending yang sudah running tidak boleh dibatalkan atau ditutup manual. Pending melebihi 2 dicatat sebagai pelanggaran.',
       'Sinyal baru yang dibuat setelah REM tercapai dicatat sebagai pelanggaran.',
       'Kriteria gagal dihapus. Situs hanya mencatat, tidak memblokir input.',
-      'Modal minimal $705 (3 bulan × $235). Lot 0,01 (1 pip = $0,10).'
+      'Modal minimal $705 (3 bulan × $235). Lot 0,01 (1 pip = $0,10).',
+      'Untuk investor: maksimal rugi per bulan 33% dari modal minimal, dengan lot 0,01.'
     ] });
 }
 function blokV7E(){
@@ -19641,7 +19699,7 @@ b.innerHTML='<div style="font-size:11px;font-weight:800;color:#FFFFFF;margin-bot
   let html='';
   if(eurV6Aktif()){ if(k.h.netPips<=-1000) html+=eurPeringatanBox(k.h.netPips); } else if(k.blokir) html+=kotakStopXAU('rugi','RUGI -3.000 PIPS SUDAH TERCAPAI','Rugi bersih bulan ini '+fmtPips1(h.netPips)+' pips. Batas kriteria yang kamu tetapkan sudah tercapai. Jangan input sinyal baru bulan ini.');
   if(tgt.semua && !eurV6Aktif()) html+=kotakStopXAU('target','TARGET TERPENUHI','Semua target bulan ini sudah tercentang. Stop kirim sinyal baru. Hapus pending yang belum terisi. Running tunggu sampai kena SL atau TP, jangan ditutup manual.');
-  const sisaTeks = h.tercapai ? 'sudah melewati batas -3.000 pips' : 'sisa jarak ke batas '+fmtPips1(h.sisaPips)+' pips';
+  const sisaTeks = eurV6Aktif() ? 'REM gabungan 2.350 pips (loss kotor)' : (h.tercapai ? 'sudah melewati batas -3.000 pips' : 'sisa jarak ke batas '+fmtPips1(h.sisaPips)+' pips');
   html+='<div style="background:#132D0E;border:1px solid #1E4A14;border-radius:8px;padding:8px 10px;font-size:10px;color:#E5E7EB;line-height:1.6">Rugi bersih bulan ini '+fmtPips1(h.netPips)+' pips, '+sisaTeks+'.<br>Order close hari ini: forex '+fx.hari+'/5, XAUUSD '+au.hari+'/5. Bulan ini: forex '+fx.bulan+'/100, XAUUSD '+au.bulan+'/100.</div>';
   st.innerHTML=html;
 }
