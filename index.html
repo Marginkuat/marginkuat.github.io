@@ -20231,6 +20231,61 @@ function kurvaSvg(h){
     +'<circle cx="'+xs(n-1).toFixed(1)+'" cy="'+ys(kum[n-1]).toFixed(1)+'" r="3" fill="'+warna+'"/>'
     +'<text x="'+PL+'" y="'+(H-4)+'" font-size="9" fill="#E5E7EB">'+_kvTgl(h.awal)+'</text><text x="'+(W-PR)+'" y="'+(H-4)+'" text-anchor="end" font-size="9" fill="#E5E7EB">'+_kvTgl(h.akhirTgl)+'</text></svg>';
 }
+function aturanUntukBulanAkun(akun, bk){
+  if(akun==='crypto89'){
+    if(bk<'2026-10') return 'Aturan v1';
+    if(bk==='2026-10') return 'Aturan v2';
+    if(bk==='2026-11') return 'Aturan v3 (Datuk Crypto 89)';
+    return 'Aturan v5 (Datuk Crypto 89)';
+  }
+  if(bk<'2026-10') return 'Aturan v1';
+  if(bk==='2026-10') return 'Aturan v2';
+  if(bk==='2026-11') return 'Aturan v4 (Datuk EURUSD)';
+  if(bk==='2026-12') return 'Aturan v5 (1 sampai 5 Des), v6 (6 Des), v7 (7 Des ke atas) — Datuk EURUSD';
+  return 'Belum ada aturan untuk bulan ini';
+}
+function esc_detail(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function detailBulanKurva(akun, bk){
+  var g = akun==='crypto89' ? 'FOREX' : 'XAUUSD';
+  var nama = akun==='crypto89' ? 'Datuk Crypto 89' : 'Datuk EURUSD';
+  var rows=(cachedSinyalAnalis[g]||[]).filter(function(r){ return r.status!=='running' && bulanKeyOf(r.tanggal)===bk; })
+    .slice().sort(function(a,b){ return String(a.tanggal+(a.jam||'')).localeCompare(String(b.tanggal+(b.jam||''))); });
+  var hasil=null; try{ hasil=auditChannel(g, bk); }catch(e){ hasil=null; }
+  var flags=(hasil && hasil.flags)||[];
+  var flagOf=function(r){ return flags.find(function(f){ return f.r===r; }); };
+  var net=0, lk=0;
+  rows.forEach(function(r){ var q=parseFloat(r.pips||0)||0; net+=q; if(q<0) lk+=-q; });
+  var namaBln=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var label=namaBln[+bk.slice(5,7)-1]+' '+bk.slice(0,4);
+  var kepala='<div style="margin-top:12px;padding:12px;border:1.5px solid #FBBF24;border-radius:12px;background:#161a15">'
+    +'<div style="font-size:13px;font-weight:800;color:#FBBF24;margin-bottom:6px">📋 Detail '+esc_detail(label)+' — '+esc_detail(nama)+'</div>'
+    +'<div style="font-size:11px;color:#E5E7EB;margin-bottom:8px">Aturan yang berlaku: <b>'+esc_detail(aturanUntukBulanAkun(akun,bk))+'</b></div>'
+    +'<div style="font-size:11px;color:#E5E7EB;margin-bottom:8px">Sinyal: <b>'+rows.length+'</b> · Net: <b>'+(net>=0?'+':'')+net.toFixed(1)+' pips</b> · Loss kotor: <b>'+lk.toFixed(1)+' pips</b> · Sinyal melanggar: <b style="color:#F87171">'+rows.filter(function(r){ return flagOf(r); }).length+'</b></div>';
+  if(!rows.length) return kepala+'<div style="font-size:11px;color:#9aa396">Tidak ada sinyal tertutup pada bulan ini.</div></div>';
+  var audit='';
+  if(flags.length){
+    audit='<div style="font-size:12px;font-weight:800;color:#F87171;margin:8px 0 4px">Pelanggaran aturan ('+flags.length+' sinyal)</div>'
+      +flags.map(function(f){
+        return '<div style="font-size:11px;color:#E5E7EB;border-left:3px solid #F87171;padding:4px 8px;margin-bottom:6px">'
+          +'<b>'+esc_detail(f.nm)+'</b> ('+esc_detail(f.sev)+')<br>'
+          +(f.masalah||[]).map(function(m){ return '· '+esc_detail(m.aturan)+(m.detail?': '+esc_detail(m.detail):''); }).join('<br>')
+          +'</div>';
+      }).join('');
+  } else {
+    audit='<div style="font-size:11px;color:#4ADE80;margin:8px 0">Tidak ada pelanggaran aturan pada bulan ini.</div>';
+  }
+  var tabel='<div style="font-size:12px;font-weight:800;color:#FFFFFF;margin:8px 0 4px">Daftar sinyal</div>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:#E5E7EB">'
+    +'<tr style="color:#9aa396"><th align="left">Tanggal</th><th align="left">Pair</th><th align="right">Pips</th><th align="right">VP</th><th align="left">Status</th></tr>'
+    +rows.map(function(r){
+      var f=flagOf(r); var q=parseFloat(r.pips||0)||0;
+      var st=f ? '<span style="color:#F87171">⚠️ '+esc_detail(f.masalah.map(function(m){ return m.aturan; }).join('; '))+'</span>' : '<span style="color:#4ADE80">✓</span>';
+      return '<tr style="border-top:1px solid #2b3328"><td>'+esc_detail(String(r.tanggal).slice(0,10))+'</td><td>'+esc_detail(r.simbol||'-')+'</td>'
+        +'<td align="right" style="color:'+(q>=0?'#4ADE80':'#F87171')+'">'+(q>=0?'+':'')+q.toFixed(1)+'</td>'
+        +'<td align="right">'+esc_detail(r.vp!=null?r.vp:'')+'</td><td>'+st+'</td></tr>';
+    }).join('')+'</table>';
+  return kepala+audit+tabel+'</div>';
+}
 function renderKurvaAkun(){
   const kartu=document.getElementById('kurvaAkunCard'); if(!kartu) return;
   const akun=document.body.getAttribute('data-akun')||'mt4';
@@ -20283,7 +20338,7 @@ if(!data.mt4 && (akun==='analis' || akun==='crypto89')){
   const kepala='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">'
     +'<div><div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px;text-transform:uppercase">📈 Kurva Kumulatif — '+data.nama+'</div><div style="font-size:12px;color:#FFFFFF;font-weight:700;margin-top:2px">'+judulRange+'</div>'+(subKiri||'')+'</div>'
     +'<div style="display:flex;align-items:flex-start;gap:8px">'+(judulKanan||'')+'<button type="button" onclick="toggleKurva()" style="width:30px;height:30px;border-radius:8px;border:1.5px solid var(--border);background:transparent;color:#FFFFFF;cursor:pointer;font-size:14px">'+(kurvaTutup?'⌄':'⌃')+'</button></div></div>';
-  kartu.innerHTML='<div style="background:var(--bg0);border:1.5px solid #4ADE80;border-radius:12px;padding:12px 14px">'+kepala+(kurvaTutup?'':isi)+'</div>';
+  kartu.innerHTML='<div style="background:var(--bg0);border:1.5px solid #4ADE80;border-radius:12px;padding:12px 14px">'+kepala+(kurvaTutup?'':isi)+((kurvaBulan && !kurvaTutup)?detailBulanKurva(akun,kurvaBulan):'')+'</div>';
 }
 // Letakkan kartu di bagian yang sesuai dengan akun yang aktif.
 function taruhKurvaAkun(){
