@@ -2330,7 +2330,7 @@ function renderInvCalcDisclaimer(){
         <div style="flex:1"><label class="lbl">Jam dibuka</label><input class="inp" type="time" id="inpRingkasJamBuka"></div>
       </div>
       <div style="font-size:8px;color:#E5E7EB;margin-top:-4px;margin-bottom:6px">⏱️ Isi ini kalau ada subscriber — dipakai buat ngecek "sinyal ini kecopy siapa aja" berdasarkan waktu dia join. Boleh dikosongin kalau gak perlu.</div>
-      <div style="margin:6px 0 8px;padding:8px 10px;border:1px dashed #FBBF24;border-radius:8px"><label style="display:flex;gap:8px;align-items:center;font-size:11px;color:#FFFFFF;font-weight:800;cursor:pointer"><input type="checkbox" id="inpRingkasSusulan" onchange="toggleSusulanRingkas()"> Input susulan (sinyal lama, dicatat belakangan)</label><div id="inpRingkasSusulanKet" style="font-size:9px;color:#E5E7EB;margin-top:4px;line-height:1.5">Pilih tanggal sinyal ditutup di masa lalu. Isi SL dan TP rencana dari riwayat TF, tidak diisi otomatis. Kalau batch dikosongkan, otomatis jadi "SUSULAN · bulan tahun".</div></div><label class="lbl">Batch / Grup (OPSIONAL — kosongin aja, otomatis dikelompokkan per tanggal)</label>
+      <div style="margin:6px 0 8px;padding:8px 10px;border:1px dashed #FBBF24;border-radius:8px"><label style="display:flex;gap:8px;align-items:center;font-size:11px;color:#FFFFFF;font-weight:800;cursor:pointer"><input type="checkbox" id="inpRingkasSusulan" onchange="toggleSusulanRingkas()"> Input susulan (sinyal lama, dicatat belakangan)</label><div id="inpRingkasSusulanKet" style="font-size:9px;color:#E5E7EB;margin-top:4px;line-height:1.5">Isi Pair, Closed at, dan Opened at dari riwayat TF (bagian atas form, kotak kuning). Isi SL dan TP rencana dari TF, tidak diisi otomatis. Pair di luar daftar: pilih Lainnya lalu ketik nama pair. Kalau batch dikosongkan, otomatis jadi "SUSULAN · bulan tahun".</div></div><label class="lbl">Batch / Grup (OPSIONAL — kosongin aja, otomatis dikelompokkan per tanggal)</label>
       <input class="inp" type="text" id="inpRingkasBatch" placeholder="mis. Forex 4 Sep">
       <label class="lbl">Pips — isi minus kalau rugi, mis. -30</label>
       <input class="inp" type="number" step="0.1" id="inpRingkasPips" placeholder="-30" oninput="autoHitungVpRingkas()">
@@ -5925,6 +5925,7 @@ function autoHitungVpRingkas(){
 function toggleSusulanRingkas(){
   const on=!!(document.getElementById('inpRingkasSusulan')||{}).checked;
   const k=document.getElementById('inpRingkasSusulanKet'); if(k) k.style.color=on?'#FBBF24':'#E5E7EB';
+  ['inpRingkasSimbolSelect','inpRingkasTgl','inpRingkasTglBuka'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.outline=on?'2px solid #FBBF24':''; });
 }
 function batchSusulanLabel(tgl, batchTeks){
   const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -5943,6 +5944,10 @@ async function simpanDataHarianRingkas(){
   const tglBuka=(document.getElementById('inpRingkasTglBuka')||{}).value||null;
   const jamBuka=(document.getElementById('inpRingkasJamBuka')||{}).value||null;
   const pairSimbol=getSimbolSinyalTerpilih();
+  if((document.getElementById('inpRingkasSusulan')||{}).checked){
+    if(!pairSimbol){ toast('❌ Susulan: pilih pair dulu (atau Lainnya untuk pair di luar daftar)'); return; }
+    if(!((document.getElementById('inpRingkasTglBuka')||{}).value)){ toast('❌ Susulan: isi Opened at dari riwayat TF'); return; }
+  }
   if(pairSimbol && typeof pairBukanKanal==='function' && pairBukanKanal(g,pairSimbol) && !confirm('Pair '+pairSimbol+' bukan bagian aturan '+(g==='FOREX'?'Datuk Crypto 89':'Datuk EURUSD')+'. Tetap simpan?')) return;
   const batchInput=(document.getElementById('inpRingkasBatch')||{}).value||'';
   const pipsInput=document.getElementById('inpRingkasPips').value;
@@ -16837,6 +16842,8 @@ function _bdPilihBulanOpsi(){
 }
 const BATAS_RUGI_BULAN_PCT_ANALIS=6;   // maksimal rugi 1 bulan = 6% dari modal
 // Acuan modal aktif Datuk EURUSD (XAUUSD) = aturan v4 (modal $7.350). batasAturanV2 tetap angka v2 sebagai arsip.
+const VERSI_EURUSD_BERAKHIR={'v6-eurusd':'2026-12-06'};
+function versiEurusdUntuk(tgl){ const t=String(tgl||'').slice(0,10); if(t>='2026-12-07') return 'v7-eurusd'; if(t>='2026-12-06') return 'v6-eurusd'; return 'v5'; }
 function eurV6Aktif(){ const d=new Date(); return (d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())>=20261206; }
 function eurRemTotal(){ return eurV6Aktif()?2350:V4_REM_USD_TOTAL; }
 function eurModalMin(){ return eurV6Aktif()?705:V4_MODAL.TOTAL; }
@@ -17671,7 +17678,7 @@ const ATURAN_V2_EFEKTIF='2026-10-01';   // Aturan v2 analis DINILAI mundur sejak
 const ATURAN_V2_DITETAPKAN='2026-11-02';   // aturan ini dibuat/ditetapkan pada 2 November 2026, berlaku hari ini sampai tidak ditentukan; dinilai mundur sejak 1 Oktober 2026
 const AUDIT_ATURAN_V2={ emas:{sl:500,tp:500,rr:1,jatah:5}, forexRR:2, jatahPair:2, slKali:1 };   // Hard: SL dasar per pair, TP 2x SL
 const FOREX_REM_V2=Object.assign({},FOREX_REM,{rr:2,jatahPair:2,slKali:1,maxLossHari:0,mulai:ATURAN_V2_EFEKTIF});
-function aturanBulan(bk){ return {v:'v2',AA:AUDIT_ATURAN_V2,R:FOREX_REM_V2,uji:String(bk||'')<ATURAN_V2_EFEKTIF.slice(0,7)}; }   // v1 tidak dipakai lagi; bulan < November 2026 = uji coba (tidak dinilai)
+function aturanBulan(bk){ const b=String(bk||''); if(b<ATURAN_V2_EFEKTIF.slice(0,7)) return {v:'v1',AA:AUDIT_ATURAN_V2,R:FOREX_REM,uji:false}; return {v:'v2',AA:AUDIT_ATURAN_V2,R:FOREX_REM_V2,uji:false}; }   // v1 tidak dipakai lagi; bulan < November 2026 = uji coba (tidak dinilai)
 function awalAturan(bk){ return String(bk||'')===ATURAN_V2_EFEKTIF.slice(0,7) ? ATURAN_V2_EFEKTIF : '0000-00-00'; }   // tanggal mulai dinilai dalam bulan itu
 function aturanSekarang(){ return aturanBulan(new Date().toISOString().slice(0,7)); }
 const ATURAN_EFEKTIF='2026-10-24';   // tanggal aturan resmi v1 ditetapkan & mulai berlaku
@@ -17810,7 +17817,7 @@ function auditChannelV7(g,bk){
     const pp=parseFloat(r.pips||0); if(pp<0) lk+=-pp;
     if(!pemicu && lk>=V7_REM_PIPS) pemicu=tutup(r);
   });
-  if(pemicu) urut.forEach(r=>{ if(buka(r)>pemicu) tambah(r,'pasti','Order dibuka setelah REM 2.350 tercapai','Loss kotor gabungan sudah mencapai '+V7_REM_PIPS+' pips sebelum order ini dibuka.'); });
+  if(pemicu) urut.forEach(r=>{ if(buka(r)>pemicu && versiEurusdUntuk(r.tanggalBuka||r.tanggal)==='v7-eurusd') tambah(r,'pasti','Order dibuka setelah REM 2.350 tercapai','Loss kotor gabungan sudah mencapai '+V7_REM_PIPS+' pips sebelum order ini dibuka.'); });
   // (F) input yang tidak sesuai (dari form) tetap dicatat sebagai indikasi
   urut.forEach(r=>{ if(r.pelanggaranInput) tambah(r,'indikasi','Input tidak sesuai arah/SL-TP', r.pelanggaranInput+' · cek ulang dengan MT4'); });
   hasil.flags.sort((a,b)=>buka({r:a.r})-buka({r:b.r}));
@@ -19121,7 +19128,7 @@ function aturanResmiV6E(){
 }
 function blokV6E(){
   return `<details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px;margin-bottom:10px">
-  <summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📦 ARSIP ATURAN V6 — DATUK EURUSD (terkunci, sudah diganti V7) ▸</summary>
+  <summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📦 ARSIP ATURAN V6 — DATUK EURUSD (berlaku 6 Des 2026 saja, digantikan V7 mulai 7 Des 2026) ▸</summary>
   <div style="font-size:10px;color:#E5E7EB;line-height:1.6;padding-bottom:12px">
   <b>FOREX (SL, TP, dan pair)</b><br>1. SL 30 pips, TP 60 pips: AUDUSD, NZDUSD, USDCHF.<br>2. SL 45 pips, TP 90 pips: AUDJPY, CADJPY, EURUSD.<br>3. Order sah hanya jika memakai SL dan TP tersebut dengan RR 1:2.<br><br>
   <b>XAUUSD</b><br>1. Setup sah: SL 200 pips dan TP 400 pips (RR 1:2). Setup lain dicatat sebagai pelanggaran.<br>2. Rem harian XAUUSD: 2 loss dalam sehari, XAUUSD berhenti sampai besok. Hanya order yang sudah terbuka yang dihitung.<br><br>
@@ -19142,7 +19149,7 @@ async function perbaruiStatusV6E(){
 async function kunciV6E(){ await kunciAturanResmi('v6-eurusd'); await perbaruiStatusV6E(); }
 setTimeout(()=>{ try{ perbaruiStatusV6E(); }catch(e){} }, 3000);
 function aturanResmiV7E(){
-  return Object.assign({}, aturanResmiV6E(), { versi:'v7-eurusd', ditetapkan:'7 Desember 2026', berlakuSejak:'2026-12-06T00:00', menggantikan:'v6-eurusd',
+  return Object.assign({}, aturanResmiV6E(), { versi:'v7-eurusd', ditetapkan:'7 Desember 2026', berlakuSejak:'2026-12-07T00:00', menggantikan:'v6-eurusd',
     rem:{ batasRugiPips:2350, peringatanPips:1000 }, modalUsd:705, kriteriaGagal:null,
     pencatatan:{ mode:'catat', blokirInput:false, tempat:'audit kepatuhan (Rekap kepatuhan)' },
     aturan:[
@@ -19913,7 +19920,7 @@ function bangunDropdownPair(){
   const boleh=v=> !v || v==='__LAINNYA__' || !g || PAIR_KANAL[g].includes(v) || PAIR_LAMA_KANAL[g].includes(v);
   const lama=v=> g && PAIR_LAMA_KANAL[g].includes(v);
   const sekarang=sel.value;
-  sel.innerHTML=_pairOptAsli.filter(o=>boleh(o.v)).map(o=>'<option value="'+o.v+'">'+o.t+(lama(o.v)?' (aturan lama v2)':'')+'</option>').join('');
+  sel.innerHTML=_pairOptAsli.filter(o=>boleh(o.v)).sort((a,b)=>((b.v==='__LAINNYA__')?1:0)-((a.v==='__LAINNYA__')?1:0)).map(o=>'<option value="'+o.v+'">'+o.t+(lama(o.v)?' (aturan lama v2)':'')+'</option>').join('');
   sel.value=[].some.call(sel.options,o=>o.value===sekarang)?sekarang:'';
   // saran pair untuk form running & pending
   let dl=document.getElementById('dlPairKanal'); if(!dl){ dl=document.createElement('datalist'); dl.id='dlPairKanal'; document.body.appendChild(dl); }
