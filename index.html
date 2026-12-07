@@ -2330,7 +2330,7 @@ function renderInvCalcDisclaimer(){
         <div style="flex:1"><label class="lbl">Jam dibuka</label><input class="inp" type="time" id="inpRingkasJamBuka"></div>
       </div>
       <div style="font-size:8px;color:#E5E7EB;margin-top:-4px;margin-bottom:6px">⏱️ Isi ini kalau ada subscriber — dipakai buat ngecek "sinyal ini kecopy siapa aja" berdasarkan waktu dia join. Boleh dikosongin kalau gak perlu.</div>
-      <label class="lbl">Batch / Grup (OPSIONAL — kosongin aja, otomatis dikelompokkan per tanggal)</label>
+      <div style="margin:6px 0 8px;padding:8px 10px;border:1px dashed #FBBF24;border-radius:8px"><label style="display:flex;gap:8px;align-items:center;font-size:11px;color:#FFFFFF;font-weight:800;cursor:pointer"><input type="checkbox" id="inpRingkasSusulan" onchange="toggleSusulanRingkas()"> Input susulan (sinyal lama, dicatat belakangan)</label><div id="inpRingkasSusulanKet" style="font-size:9px;color:#E5E7EB;margin-top:4px;line-height:1.5">Pilih tanggal sinyal ditutup di masa lalu. Isi SL dan TP rencana dari riwayat TF, tidak diisi otomatis. Kalau batch dikosongkan, otomatis jadi "SUSULAN · bulan tahun".</div></div><label class="lbl">Batch / Grup (OPSIONAL — kosongin aja, otomatis dikelompokkan per tanggal)</label>
       <input class="inp" type="text" id="inpRingkasBatch" placeholder="mis. Forex 4 Sep">
       <label class="lbl">Pips — isi minus kalau rugi, mis. -30</label>
       <input class="inp" type="number" step="0.1" id="inpRingkasPips" placeholder="-30" oninput="autoHitungVpRingkas()">
@@ -5922,6 +5922,18 @@ function autoHitungVpRingkas(){
     if(ketEl){ ketEl.textContent=`⚡ Auto-isi begitu Pips diisi — terdeteksi: ${jenisTeks}`; ketEl.style.color = pasti ? '#E5E7EB' : '#F87171'; }
   }
 }
+function toggleSusulanRingkas(){
+  const on=!!(document.getElementById('inpRingkasSusulan')||{}).checked;
+  const k=document.getElementById('inpRingkasSusulanKet'); if(k) k.style.color=on?'#FBBF24':'#E5E7EB';
+}
+function batchSusulanLabel(tgl, batchTeks){
+  const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const m=String(tgl||'').match(/^(\d{4})-(\d{2})/);
+  const bulan=m ? BLN[parseInt(m[2],10)-1]+' '+m[1] : '';
+  const base=(batchTeks||'').trim();
+  if(!base) return 'SUSULAN · '+bulan;
+  return /^SUSULAN/i.test(base) ? base : 'SUSULAN · '+base;
+}
 async function simpanDataHarianRingkas(){
   if(!isAdmin){toast('❌ Harus masuk sebagai Admin untuk input data');return;}
   const g=inputSinyalPairGroup||'XAUUSD';
@@ -5949,17 +5961,18 @@ async function simpanDataHarianRingkas(){
     // — gak perlu cek/gabung dengan sinyal lain, penjumlahan per hari/bulan dihitung on-the-fly.
     // 'jam' opsional, cuma buat tampilan & urutan yang lebih presisi kalau ada >1 sinyal di
     // tanggal yang sama (dipakai buat urutan kurva Recovery Factor juga).
+    const susulan=!!(document.getElementById('inpRingkasSusulan')||{}).checked;
     let slRenc=parseFloat((document.getElementById('inpRingkasSl')||{}).value), tpRenc=parseFloat((document.getElementById('inpRingkasTp')||{}).value);
     // SL/TP rencana kosong → otomatis dari kalkulator Hard (SL per pair, TP = 2× SL). Gold: SL 500 / TP 500.
-    if(!isFinite(slRenc)||!isFinite(tpRenc)){
+    if(!susulan && (!isFinite(slRenc)||!isFinite(tpRenc))){
       const _em=slTpEmasUntukTanggal(tglBuka||tgl);
       const slHard=(pairSimbol && FOREX_SL_PAIR[pairSimbol]) || (pairSimbol==='XAUUSD' ? _em.sl : null);
       if(slHard){ slRenc=slHard; tpRenc=(pairSimbol==='XAUUSD'?_em.tp:2*slHard); }
     }
-    cachedSinyalAnalis[g].push(Object.assign({id:buatIdSinyal(), tanggal:tgl, jam:jam||null, tanggalBuka:tglBuka||tgl, jamBuka:jamBuka||null, simbol:pairSimbol||null, batch:batchInput.trim()||null, status:'closed', pips, vp}, (isFinite(slRenc)&&isFinite(tpRenc))?{slPips:slRenc, tpPips:tpRenc}:{}));
+    cachedSinyalAnalis[g].push(Object.assign({id:buatIdSinyal(), tanggal:tgl, jam:jam||null, tanggalBuka:tglBuka||tgl, jamBuka:jamBuka||null, simbol:pairSimbol||null, batch:(susulan ? batchSusulanLabel(tgl, batchInput) : (batchInput.trim()||null)), status:'closed', pips, vp}, (isFinite(slRenc)&&isFinite(tpRenc))?{slPips:slRenc, tpPips:tpRenc}:{}));
     const sBaru=cachedSinyalAnalis[g][cachedSinyalAnalis[g].length-1];
     await simpanSinyalKeServer(g);
-    statusEl.textContent=`✅ Tersimpan: ${pips>=0?'+':''}${pips} pip / ${vp>=0?'+':''}${vp} VP`;
+    statusEl.textContent=`✅ Tersimpan${susulan?' (susulan)':''}: ${pips>=0?'+':''}${pips} pip / ${vp>=0?'+':''}${vp} VP`+((!isFinite(slRenc)||!isFinite(tpRenc))?' · ⚠️ SL/TP rencana kosong, audit setup tidak bisa dicek':'');
     toast(`✅ Sinyal ${pairSimbol||g} tersimpan (khusus tool analis, gak nyentuh data MT4/kalkulator lain)`);
     const selEl0=document.getElementById('inpRingkasSimbolSelect'); if(selEl0) selEl0.value='';
     const manualEl0=document.getElementById('inpRingkasSimbolManual'); if(manualEl0){ manualEl0.value=''; manualEl0.style.display='none'; }
@@ -5967,6 +5980,7 @@ async function simpanDataHarianRingkas(){
     document.getElementById('inpRingkasVp').value='';
     const slEl0=document.getElementById('inpRingkasSl'); if(slEl0) slEl0.value=''; const tpEl0=document.getElementById('inpRingkasTp'); if(tpEl0) tpEl0.value='';
     const batchEl0=document.getElementById('inpRingkasBatch'); if(batchEl0) batchEl0.value='';
+    const susEl0=document.getElementById('inpRingkasSusulan'); if(susEl0){ susEl0.checked=false; toggleSusulanRingkas(); }
     const tglBukaEl0=document.getElementById('inpRingkasTglBuka'); if(tglBukaEl0) tglBukaEl0.value='';
     const jamBukaEl0=document.getElementById('inpRingkasJamBuka'); if(jamBukaEl0) jamBukaEl0.value='';
     const ketEl0=document.getElementById('inpRingkasVpKeterangan'); if(ketEl0) ketEl0.textContent='';
