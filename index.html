@@ -18698,7 +18698,7 @@ document.addEventListener('DOMContentLoaded',()=>{ setAkunTampilan('mt4'); loadR
       ban=document.createElement('div');
       ban.id='bannerAnalisTop';
       ban.style.cssText='margin:6px 0 14px 0;padding:10px;border-radius:12px;background:#1a0d0d;border:2px solid #F87171';
-      host.insertBefore(ban, host.firstChild);
+      insertAfterHdr(host, ban);
     }
     const isi=[];
     // 1. Skenario semua win / semua loss
@@ -18965,7 +18965,7 @@ function pasangPilihanVersiCrypto(){
     box=document.createElement('div');
     box.id='pilihVersiCrypto';
     box.style.cssText='margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #34D399';
-    host.insertBefore(box, host.firstChild);
+    insertAfterHdr(host, box);
   }
   const bulan='2026-11';
   const aktif=(versiTampilCache.FOREX&&versiTampilCache.FOREX[bulan])||'v3';
@@ -19024,7 +19024,7 @@ function pasangRrVersiCrypto(){
     box=document.createElement('div'); box.id='rrVersiCrypto';
     box.style.cssText='margin:12px 0';
     const sisip=document.getElementById('pilihVersiCrypto');
-    if(sisip) sisip.parentNode.insertBefore(box, sisip.nextSibling); else host.insertBefore(box, host.firstChild);
+    if(sisip) sisip.parentNode.insertBefore(box, sisip.nextSibling); else insertAfterHdr(host, box);
   }
   const semua=rrPerVersiCrypto();
   const salah=semua.filter(x=>!x.ok).sort((a,b)=>b.tgl.localeCompare(a.tgl));
@@ -19815,7 +19815,7 @@ function renderPeringatanAtasXAU(){
     if(!(el.nextElementSibling===ban || (el.nextElementSibling&&el.nextElementSibling.id==='bannerV5'&&el.nextElementSibling.nextElementSibling===ban)) || el.parentNode!==ban.parentNode) ban.parentNode.insertBefore(el, ban);
   } else if(!el.parentNode){
     const host=document.querySelector('[data-akun="analis"]');
-    if(host) host.insertBefore(el, host.firstChild);
+    if(host) insertAfterHdr(host, el);
   }
 }
 // Urutan di halaman Akun MT4: tab akun → kotak WAJIB + PAKAI LOT (lot yang dipakai) → kartu WD Aman / batas WD → isi lain.
@@ -19988,7 +19988,7 @@ function taruhBannerDdAtas(html, akun){
   if(akun==='analis'){
     const host=document.querySelector('[data-akun="analis"]');
     if(!host) return;
-    if(el.parentNode!==host || host.firstChild!==el) host.insertBefore(el, host.firstChild);
+    if(el.parentNode!==host || el.previousElementSibling!==hdrDiHost(host)) insertAfterHdr(host, el);
   } else {
     const ref=document.querySelector('[data-akun="'+akun+'"]');
     if(!ref || !ref.parentNode) return;
@@ -19997,6 +19997,8 @@ function taruhBannerDdAtas(html, akun){
   }
 }
 // Banner DD per akun. EURUSD: peringatan 1.500 dan batas 2.000. Crypto 89: batas 1.500 saja, tanpa dolar.
+function hdrDiHost(host){ const h=document.querySelector('.header'); return (h && h.parentNode===host)?h:null; }
+function insertAfterHdr(host, el){ const h=hdrDiHost(host); if(h) host.insertBefore(el, h.nextSibling); else insertAfterHdr(host, el); }
 function bannerCryptoGabung(dd3){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
@@ -20043,7 +20045,7 @@ function bannerEurUtama(dd3){
   const xLine='<br><b style="color:#FFFFFF">XAU:</b> loss kotor bulan ini '+f(xLoss)+' pips ('+xN+' SL). Loss hari ini '+xHari+' dari 2.';
   let xWarn='';
   if(xHari>=2) xWarn='<br><b style="color:#FCA5A5">⛔ XAU: 2 loss hari ini. XAU berhenti sampai besok.</b>';
-  else if(xLoss>=1000) xWarn='<br><b style="color:#FDE68A">⚠️ XAU sudah 1.000 pips loss kotor (pemicu pribadi). Stop XAU, lanjut forex.</b>';
+  else if(xLoss>=1000) xWarn='<br><b style="color:#FDE68A">⚠️ XAU sudah 1.000 pips loss kotor. Rencana pribadi bulan depan: XAU berhenti. Bulan ini belum aturan.</b>';
   else if(loss+200>=rem) xWarn='<br><b style="color:#FCA5A5">⛔ SL XAU berikutnya (200) akan melewati REM bulan ini.</b>';
   const infoX=info+xLine+xWarn;
   if(loss>=rem) return kotak('#7F1D1D','#F87171','⛔ STOP', infoX+' Berhenti kirim sinyal baru sampai bulan berikutnya.');
