@@ -20008,7 +20008,7 @@ function bangunDropdownPair(){
   const boleh=v=> !v || v==='__LAINNYA__' || !g || PAIR_KANAL[g].includes(v) || PAIR_LAMA_KANAL[g].includes(v);
   const lama=v=> g && PAIR_LAMA_KANAL[g].includes(v);
   const sekarang=sel.value;
-  sel.innerHTML=_pairOptAsli.filter(o=>boleh(o.v)).sort((a,b)=>((b.v==='__LAINNYA__')?1:0)-((a.v==='__LAINNYA__')?1:0)).map(o=>'<option value="'+o.v+'">'+o.t+(lama(o.v)?' (aturan lama v2)':'')+'</option>').join('');
+  sel.innerHTML=(function(){ var L0=_pairOptAsli.filter(o=>boleh(o.v)); if(!L0.some(o=>o.v==='__LAINNYA__')) L0.push({v:'__LAINNYA__', t:'Lainnya (ketik manual)…'}); return L0; })().sort((a,b)=>((b.v==='__LAINNYA__')?1:0)-((a.v==='__LAINNYA__')?1:0)).map(o=>'<option value="'+o.v+'">'+o.t+(lama(o.v)?' (aturan lama v2)':'')+'</option>').join('');
   sel.value=[].some.call(sel.options,o=>o.value===sekarang)?sekarang:'';
   // saran pair untuk form running & pending
   let dl=document.getElementById('dlPairKanal'); if(!dl){ dl=document.createElement('datalist'); dl.id='dlPairKanal'; document.body.appendChild(dl); }
