@@ -20027,6 +20027,7 @@ function _isiSelectPair(sel,g,label){
   let html='<option value="">— Pilih pair —</option>';
   if(g && PAIR_KANAL[g]){ html+=_opsiPair(PAIR_KANAL[g].concat(PAIR_LAMA_KANAL[g]||[]),label,PAIR_LAMA_KANAL[g]); }
   else { html+=['XAUUSD','FOREX'].map(k=>'<optgroup label="'+NAMA_KANAL[k]+'">'+_opsiPair(PAIR_KANAL[k].concat(PAIR_LAMA_KANAL[k]||[]),label,PAIR_LAMA_KANAL[k])+'</optgroup>').join(''); }
+  if(sel.id==='inpRingkasSimbolSelect') html+='<option value="__LAINNYA__">Lainnya (ketik manual)…</option>';
   sel.innerHTML=html;
   sel.value=[].some.call(sel.options,o=>o.value===sekarang)?sekarang:'';
 }
