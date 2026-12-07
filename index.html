@@ -17884,10 +17884,10 @@ function auditChannelV7(g,bk){
     if(pp<0 && Math.abs(-pp-A.sl)>A.sl*V7_TOL) tambah(r,'pasti','Ditutup tidak kena SL (penutupan manual?)','Rugi '+(-pp)+' pips, SL aturan '+A.sl+' (toleransi 15%).');
     if(pp>0 && Math.abs(pp-A.tp)>A.tp*V7_TOL) tambah(r,'pasti','Ditutup tidak kena TP (penutupan manual?)','Untung '+pp+' pips, TP aturan '+A.tp+' (toleransi 15%).');
   });
-  // (C) jatah order: 5 per hari, 100 per bulan (dihitung urut waktu buka)
+  // (C) jatah order: 5 per hari, 100 per bulan (dihitung saat close, urut waktu tutup)
   const cntHari={}; let cntBulan=0;
-  urut.forEach(r=>{
-    const t=String(r.tanggalBuka||r.tanggal).slice(0,10);
+  rows.slice().sort((x,y)=>tutup(x)-tutup(y)).forEach(r=>{
+    const t=String(r.tanggal).slice(0,10);
     cntHari[t]=(cntHari[t]||0)+1; cntBulan++;
     if(cntHari[t]>5) tambah(r,'pasti','Melebihi 5 order per hari','Order ke-'+cntHari[t]+' pada '+t+'.');
     if(cntBulan>100) tambah(r,'pasti','Melebihi 100 order per bulan','Order ke-'+cntBulan+' bulan ini.');
@@ -17939,8 +17939,8 @@ function auditChannelCryptoV4(g,bk){
   });
   // (C) maksimal 5 order per hari dan 100 per bulan (urut waktu buka)
   const cntHari={}; let cntBulan=0;
-  urut.forEach(r=>{
-    const t=String(r.tanggalBuka||r.tanggal).slice(0,10);
+  rows.slice().sort((x,y)=>tutup(x)-tutup(y)).forEach(r=>{
+    const t=String(r.tanggal).slice(0,10);
     cntHari[t]=(cntHari[t]||0)+1; cntBulan++;
     if(cntHari[t]>5) tambah(r,'pasti','Melebihi 5 order per hari','Order ke-'+cntHari[t]+' pada '+t+'.');
     if(cntBulan>100) tambah(r,'pasti','Melebihi 100 order per bulan','Order ke-'+cntBulan+' bulan ini.');
