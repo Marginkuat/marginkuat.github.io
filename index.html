@@ -238,6 +238,18 @@ body[data-akun="analis"] #inpSinyalPairTabs, body[data-akun="analis"] #daftarSin
 
 </head>
 <body data-akun="mt4">
+<div class="header">
+  <div class="brand">
+    <div class="brand-name">MARGINKUAT</div>
+    <div class="brand-sub">Trading emas di MT4</div>
+  </div>
+  <div class="header-right">
+    <button class="theme-toggle" id="btnTheme" onclick="toggleTheme()" title="Ganti tema gelap/terang">🌙</button>
+    <button class="btn-admin" id="btnShare" onclick="shareSite()" style="background:transparent;border:1.5px solid var(--border);color:#FFFFFF">📤 Share</button>
+    <button class="btn-admin" id="btnAdmin" onclick="openModal('mLogin')">🔑 Masuk</button>
+    <button class="btn-logout" id="btnLogout" onclick="logout()">↩ Keluar</button>
+  </div>
+</div>
 <style>body[data-akun="mt4"] #ringkasDepan{display:none !important}</style>
 <div id="ringkasDepan" style="padding:10px 12px;background:#0B0F0A;border-bottom:1px solid #2b3328"></div>
 <script>
@@ -476,18 +488,6 @@ function kanalTampil(){ var a=document.body&&document.body.getAttribute('data-ak
   <div style="font-size:11px;color:#E5E7EB">Memuat catatan trading...</div>
 </div>
 
-<div class="header">
-  <div class="brand">
-    <div class="brand-name">MARGINKUAT</div>
-    <div class="brand-sub">Trading emas di MT4</div>
-  </div>
-  <div class="header-right">
-    <button class="theme-toggle" id="btnTheme" onclick="toggleTheme()" title="Ganti tema gelap/terang">🌙</button>
-    <button class="btn-admin" id="btnShare" onclick="shareSite()" style="background:transparent;border:1.5px solid var(--border);color:#FFFFFF">📤 Share</button>
-    <button class="btn-admin" id="btnAdmin" onclick="openModal('mLogin')">🔑 Masuk</button>
-    <button class="btn-logout" id="btnLogout" onclick="logout()">↩ Keluar</button>
-  </div>
-</div>
 
 <!-- SEARCH MENU: cari & lompat langsung ke bagian manapun di situs -->
 <div class="search-wrap" id="searchWrap">
@@ -18433,6 +18433,19 @@ async function perbaruiStatusV4C(){
   el.innerHTML='<div style="font-size:11px;color:#FACC15;font-weight:800">❗ Belum dikunci di server.</div>'+(isAdmin?'<button onclick="kunciV4C()" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:1.5px solid #34D399;background:transparent;color:#FFFFFF;font-size:11px;font-weight:800;cursor:pointer">🔒 Kunci Aturan V5 (admin)</button>':'');
 }
 async function kunciV4C(){ await kunciAturanResmi('v5-crypto89'); await perbaruiStatusV4C(); }
+function pasangV5C(){
+  const ref=document.getElementById('ringkasDepan'); if(!ref) return;
+  let box=document.getElementById('aturanResmiV5CBox');
+  if(!box){
+    box=document.createElement('div'); box.id='aturanResmiV5CBox'; box.style.cssText='margin:12px 0';
+    box.innerHTML=blokV4C();
+    ref.insertAdjacentElement('afterend', box);
+    perbaruiStatusV4C();
+  }
+  box.style.display=(document.body.getAttribute('data-akun')||'')==='crypto89' ? '' : 'none';
+}
+setTimeout(pasangV5C, 1500);
+setInterval(pasangV5C, 3000);
 function aturanResmiV31(){
   return Object.assign({}, aturanResmiV3(), { versi:'v3.1', ditetapkan:'1 November 2026', berlakuSejak:'2026-11-01T00:00', koreksiDari:'v3', berlakuMundur:true });
 }
@@ -18882,7 +18895,7 @@ function pasangV3C(){
   const isi = ISI_ATURAN_V3C.map(([judul,butir])=>`<div style="font-weight:800;margin-top:10px">${judul}</div><ol style="padding-left:18px;margin:4px 0">${butir.map(b=>`<li>${b}</li>`).join('')}</ol>`).join('');
   const box=document.createElement('div');
   box.id='aturanResmiV3C'; box.style.cssText='margin:12px 0';
-  box.innerHTML=`${blokV4C()}
+  box.innerHTML=`
   <details style="border:1.5px solid #34D399;border-radius:12px;background:var(--bg0);padding:0 12px">
     <summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#34D399;letter-spacing:.4px">📚 ARSIP ATURAN V3 — DATUK CRYPTO 89 (FOREX) · 1 Nov–30 Nov 2026 ▸</summary>
     <div style="font-size:11px;color:#FFFFFF;line-height:1.7;padding-bottom:12px">
