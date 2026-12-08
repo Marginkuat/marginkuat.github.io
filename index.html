@@ -20003,6 +20003,12 @@ function renderRingkasV4(){
   const auHariIni=rb.filter(r=>isAu(r) && String(r.tanggal).slice(0,10)===hari);
   const lossAuHari=auHariIni.filter(r=>parseFloat(r.pips||0)<0).length;
   const auBerhenti=lossAuHari>=2;
+  const ddSegmen=function(rows){ const u=rows.slice().sort(function(a,b){ return String(a.tanggal+(a.jam||'')).localeCompare(String(b.tanggal+(b.jam||''))); }); let cum=0,peak=0,dd=0; u.forEach(function(r){ cum+=parseFloat(r.pips||0)||0; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; }); return dd; };
+  const lossSegmen=function(rows){ return rows.reduce(function(x,r){ const q=parseFloat(r.pips||0)||0; return q<0? x-q : x; },0); };
+  const fmt1=function(n){ return n.toFixed(1).replace('.',','); };
+  const rbAuBulan=rb.filter(r=>isAu(r)), rbFxBulan=rb.filter(r=>!isAu(r));
+  const xauSegBlok = v6 ? (baris('Loss kotor XAUUSD bulan ini', fmt1(lossSegmen(rbAuBulan))+' pips', 'segmen XAU', '#E5E7EB') + baris('DD XAUUSD bulan ini', fmt1(ddSegmen(rbAuBulan))+' pips', 'puncak ke dasar', '#E5E7EB')) : '';
+  const fxSegBlok = v6 ? (baris('Loss kotor forex bulan ini', fmt1(lossSegmen(rbFxBulan))+' pips', 'segmen forex', '#E5E7EB') + baris('DD forex bulan ini', fmt1(ddSegmen(rbFxBulan))+' pips', 'puncak ke dasar', '#E5E7EB')) : '';
   const FX_PAIR_V7=['AUDUSD','NZDUSD','USDCHF','AUDJPY','CADJPY','EURUSD'];
   const fxBlok = v6 ? ('<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex per pair hari ini (info, belum aturan V7)</td></tr>'
     + FX_PAIR_V7.map(function(pr){
@@ -20018,7 +20024,7 @@ function renderRingkasV4(){
    +'<div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px">📋 RINGKAS ATURAN '+(v6?'V7':'V4')+' — DATUK EURUSD · BULAN INI</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">'
     +seg('Forex (6 pair)', rb.filter(r=>!isAu(r)), V4_REM.FX.rem, V4_MODAL.FX)
-     +xauBlok+fxBlok
+     +xauBlok+xauSegBlok+fxSegBlok+fxBlok
     
    
    +(v6?baris('Total loss kotor (forex + XAUUSD)', f1(lossAll)+' pips', 'REM gabungan '+eurRemTotal().toLocaleString('id-ID')+' pips ($'+(eurRemTotal()*0.1)+')', w(lossAll,eurRemTotal())):'')
