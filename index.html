@@ -19511,14 +19511,27 @@ function ringkasEksporAnalis(rows){
 }
 function angkaEksporCsv(v){ return (typeof v==='number') ? (Math.round(v*100)/100).toString().replace('.',',') : String(v==null?'':v); }
 function bulanEksporAnalis(){ const el=document.getElementById('eksporAnalisBulan'); return (el&&el.value) ? el.value : bulanKeyNow(); }
+function kunciEksporRow(r){ return (r.tanggal||'')+'|'+(r.jam||'')+'|'+(r.simbol||'')+'|'+String(r.pips); }
+function pelanggaranMapEkspor(g,bk){
+  var m={};
+  try{
+    var h=auditChannel(g,bk);
+    (h && h.flags || []).forEach(function(f){
+      var r=f.r; if(!r) return;
+      m[kunciEksporRow(r)]=(f.masalah||[]).map(function(x){ return String(x.aturan||'').replace(/;/g,','); }).join(' | ');
+    });
+  }catch(e){}
+  return m;
+}
 function exportAnalisCSV(){
   const g=grupAnalisAktif(), bk=bulanEksporAnalis();
   const rows=rowsEksporAnalis(g,bk);
   if(!rows.length){ toast('Tidak ada sinyal tertutup di bulan '+bk); return; }
-  const kepala=['Tanggal','Jam','Pair','Batch','Hasil','Pips','VP'];
+  const flagMap=pelanggaranMapEkspor(g,bk);
+  const kepala=['Tanggal','Jam','Pair','Batch','Hasil','Pips','VP','Pelanggaran'];
   const isi=rows.map(r=>{
     const p=parseFloat(r.pips)||0;
-    return [r.tanggal, r.jam||'', r.simbol||'', r.batch||'', p>0?'Profit':(p<0?'Loss':'Netral'), angkaEksporCsv(p), angkaEksporCsv(parseFloat(r.vp)||0)].join(';');
+    return [r.tanggal, r.jam||'', r.simbol||'', r.batch||'', p>0?'Profit':(p<0?'Loss':'Netral'), angkaEksporCsv(p), angkaEksporCsv(parseFloat(r.vp)||0), (flagMap[kunciEksporRow(r)]||'')].join(';');
   });
   const ring=ringkasEksporAnalis(rows);
   const baris=[kepala.join(';')].concat(isi, ['','Jumlah order;'+ring.jumlah, 'Profit;'+ring.untung, 'Loss;'+ring.rugi, 'Pips total;'+angkaEksporCsv(ring.pips), 'VP total;'+angkaEksporCsv(ring.vp)]);
@@ -19536,10 +19549,11 @@ function exportAnalisPDF(){
   if(!rows.length){ toast('Tidak ada sinyal tertutup di bulan '+bk); return; }
   const ring=ringkasEksporAnalis(rows);
   const judul=(g==='FOREX'?'Datuk Crypto 89':'Datuk EURUSD')+' — Laporan '+bk;
-  const trs=rows.map(r=>{ const p=parseFloat(r.pips)||0; return '<tr><td>'+r.tanggal+'</td><td>'+(r.jam||'')+'</td><td>'+(r.simbol||'')+'</td><td>'+(r.batch||'')+'</td><td>'+(p>0?'Profit':(p<0?'Loss':'Netral'))+'</td><td style="text-align:right">'+angkaEksporCsv(p)+'</td><td style="text-align:right">'+angkaEksporCsv(parseFloat(r.vp)||0)+'</td></tr>'; }).join('');
+  const flagMapPdf=pelanggaranMapEkspor(g,bk);
+  const trs=rows.map(r=>{ const p=parseFloat(r.pips)||0; return '<tr><td>'+r.tanggal+'</td><td>'+(r.jam||'')+'</td><td>'+(r.simbol||'')+'</td><td>'+(r.batch||'')+'</td><td>'+(p>0?'Profit':(p<0?'Loss':'Netral'))+'</td><td>'+angkaEksporCsv(p)+'</td><td>'+angkaEksporCsv(parseFloat(r.vp)||0)+'</td><td>'+(flagMapPdf[kunciEksporRow(r)]||'-')+'</td></tr>'; }).join('');
   const html='<!doctype html><html><head><meta charset="utf-8"><title>'+judul+'</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px;color:#111}h1{font-size:16px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #999;padding:4px 6px}th{background:#eee;text-align:left}.ring{margin-top:12px;font-weight:bold}</style></head><body>'
     +'<h1>'+judul+'</h1><div>Hanya pips dan VP. Harga open, SL, dan TP tidak ditampilkan.</div>'
-    +'<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Pair</th><th>Batch</th><th>Hasil</th><th>Pips</th><th>VP</th></tr></thead><tbody>'+trs+'</tbody></table>'
+    +'<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Pair</th><th>Batch</th><th>Hasil</th><th>Pips</th><th>VP</th><th>Pelanggaran</th></tr></thead><tbody>'+trs+'</tbody></table>'
     +'<div class="ring">Jumlah order: '+ring.jumlah+' · Profit: '+ring.untung+' · Loss: '+ring.rugi+' · Pips total: '+angkaEksporCsv(ring.pips)+' · VP total: '+angkaEksporCsv(ring.vp)+'</div>'
     +'</body></html>';
   const w=window.open('','_blank');
