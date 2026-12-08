@@ -19165,6 +19165,8 @@ function renderRingkasV3C(){
   const nHari=rb.filter(r=>String(r.tanggal).slice(0,10)===hari).length, nBulan=rb.length;
   const lossKotor=rb.reduce((s,r)=>{ const p=parseFloat(r.pips||0); return p<0? s-p : s; },0);
   const rem=A.rem.batasRugiPips, f1=v=>(Math.round(v*10)/10).toString().replace('.',',');
+  const w=(v,mx)=> v>mx?'#F87171':(v>=mx*0.8?'#FACC15':'#4ADE80');
+  const baris=(n,v,t,c)=>'<tr><td style="padding:5px 0;color:#E5E7EB">'+n+'</td><td style="padding:5px 0;text-align:right;font-weight:800;color:'+c+'">'+v+'</td><td style="padding:5px 0 5px 10px;text-align:right;color:#E5E7EB">'+t+'</td></tr>';
   const PAIR_CRYPTO_V5=['GBPUSD','NZDJPY','USDCAD','CHFJPY','EURJPY','EURNZD','GBPJPY','USDJPY'];
   const pairBlok = v4 ? ('<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Per pair hari ini (info, belum aturan)</td></tr>'
     + PAIR_CRYPTO_V5.map(function(pr){
@@ -19173,8 +19175,6 @@ function renderRingkasV3C(){
       const st = lp>=2 ? '2 loss hari ini' : (lp===1 ? '1 loss hari ini' : 'belum ada loss');
       return baris(pr, 'order '+hp.length+' · loss '+lp+' dari 2', st, lp>=2?'#F87171':(lp===1?'#FACC15':'#4ADE80'));
     }).join('')) : '';
-  const w=(v,mx)=> v>mx?'#F87171':(v>=mx*0.8?'#FACC15':'#4ADE80');
-  const baris=(n,v,t,c)=>'<tr><td style="padding:5px 0;color:#E5E7EB">'+n+'</td><td style="padding:5px 0;text-align:right;font-weight:800;color:'+c+'">'+v+'</td><td style="padding:5px 0 5px 10px;text-align:right;color:#E5E7EB">'+t+'</td></tr>';
   box.innerHTML='<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #34D399">'
     +'<div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px">📋 RINGKAS ATURAN '+(v4?'V5':'V3')+' — DATUK CRYPTO 89 · BULAN INI</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px">'
