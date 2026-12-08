@@ -20192,7 +20192,12 @@ function bannerEurUtama(dd3){
   const f=n=>Math.round(n).toLocaleString('id-ID');
   const pct=rem>0?Math.round(loss/rem*100):0;
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
-  const info='Loss kotor bulan ini '+f(loss)+' dari '+f(rem)+' pips ('+pct+'%). DD terdalam bulan ini '+f(dd)+' pips (info, bukan batas).';
+  const _ddSeg=function(rs){ const u=rs.slice().sort(function(a,b){ return String(a.tanggal+(a.jam||'')).localeCompare(String(b.tanggal+(b.jam||''))); }); let c=0,pk=0,d=0; u.forEach(function(r){ c+=parseFloat(r.pips||0)||0; if(c>pk) pk=c; if(pk-c>d) d=pk-c; }); return d; };
+  const _lossSeg=function(rs){ return rs.reduce(function(x,r){ const q=parseFloat(r.pips||0)||0; return q<0? x-q : x; },0); };
+  const _rowsAu=rows.filter(function(r){ return String(r.simbol||'').toUpperCase()==='XAUUSD'; });
+  const _rowsFx=rows.filter(function(r){ return String(r.simbol||'').toUpperCase()!=='XAUUSD'; });
+  const _seg='<div style="font-size:12px;margin-top:8px;line-height:1.8">XAUUSD: loss kotor <b>'+f(_lossSeg(_rowsAu))+'</b> · DD <b>'+f(_ddSeg(_rowsAu))+'</b> pips<br>Forex: loss kotor <b>'+f(_lossSeg(_rowsFx))+'</b> · DD <b>'+f(_ddSeg(_rowsFx))+'</b> pips<br>Total: loss kotor <b>'+f(loss)+'</b> · DD <b>'+f(dd)+'</b> pips</div>';
+  const info='Loss kotor bulan ini '+f(loss)+' dari '+f(rem)+' pips ('+pct+'%). DD terdalam bulan ini '+f(dd)+' pips (info, bukan batas).'+_seg;
   const dnow=new Date(), today=dnow.getFullYear()+'-'+String(dnow.getMonth()+1).padStart(2,'0')+'-'+String(dnow.getDate()).padStart(2,'0');
   let xLoss=0, xN=0, xHari=0;
   rows.forEach(r=>{ if(String(r.simbol||'XAUUSD').toUpperCase()!=='XAUUSD') return; const q=parseFloat(r.pips||0)||0; if(q<0){ xLoss+=-q; xN++; if(String(r.tanggal||'').slice(0,10)===today) xHari++; } });
