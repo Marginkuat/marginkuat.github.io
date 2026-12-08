@@ -19991,10 +19991,17 @@ function renderRingkasV4(){
    +(v6?'':baris('Modal', '$'+modal.toLocaleString('id-ID'), '3 bulan × $'+(rem*0.1), '#FFFFFF'));
   };
   const v6=eurV6Aktif(), lossAll=rb.reduce((x,r)=>{ const q=parseFloat(r.pips||0); return q<0? x-q : x; },0);
+  const auHariIni=rb.filter(r=>isAu(r) && String(r.tanggal).slice(0,10)===hari);
+  const lossAuHari=auHariIni.filter(r=>parseFloat(r.pips||0)<0).length;
+  const auBerhenti=lossAuHari>=2;
+  const xauBlok = v6 ? ('<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">XAUUSD (aturan 2 loss per hari)</td></tr>'
+    + baris('Order XAUUSD hari ini', auHariIni.length, 'tercatat', '#E5E7EB')
+    + baris('Loss XAUUSD hari ini', lossAuHari+' dari 2', auBerhenti?'XAUUSD berhenti sampai besok':'boleh lanjut', auBerhenti?'#F87171':(lossAuHari===1?'#FACC15':'#4ADE80'))) : '';
   box.innerHTML='<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #34D399">'
    +'<div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px">📋 RINGKAS ATURAN '+(v6?'V7':'V4')+' — DATUK EURUSD · BULAN INI</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">'
     +seg('Forex (6 pair)', rb.filter(r=>!isAu(r)), V4_REM.FX.rem, V4_MODAL.FX)
+     +xauBlok
     
    
    +(v6?baris('Total loss kotor (forex + XAUUSD)', f1(lossAll)+' pips', 'REM gabungan '+eurRemTotal().toLocaleString('id-ID')+' pips ($'+(eurRemTotal()*0.1)+')', w(lossAll,eurRemTotal())):'')
