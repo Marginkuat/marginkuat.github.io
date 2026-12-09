@@ -19285,26 +19285,23 @@ setTimeout(()=>{ try{ perbaruiStatusV7E(); }catch(e){} }, 3000);
 function aturanResmiV8E(){
   return { versi:'v8-eurusd', ditetapkan:'belum dikunci', berlakuSejak:'2027-01-01T00:00', menggantikan:'v7-eurusd',
     aturan:[
-      'Modal minimal $1.000: XAUUSD $900, forex $100.',
+      'Modal minimal $670: XAUUSD $600 (3 × $200), forex $70 (3 × $22,50, dibulatkan). Rekomendasi modal $1.000.',
       'Lot 0,01 (1 pip = $0,10).',
       'Saldo habis: subscriber wajib menambah modal sebelum sinyal dilanjutkan.',
-      'XAUUSD: loss kotor 3.000 pips per bulan ($300). Setelah tercapai, XAUUSD berhenti sampai bulan berikutnya.',
-      'XAUUSD: DD 3.000 pips per bulan ($300), dari puncak ke titik terendah dalam bulan itu.',
-      'XAUUSD: peringatan di 1.500 pips.',
-      'XAUUSD: SL 200, TP 400 (RR 1:2). Setup lain dicatat sebagai pelanggaran.',
+      'XAUUSD: maksimal 10 entri per bulan, win maupun loss. Setelah entri ke-10, XAUUSD berhenti sampai bulan berikutnya.',
       'XAUUSD: maksimal 2 loss per hari. Setelah loss kedua, XAUUSD berhenti sampai besok.',
+      'XAUUSD: SL 200, TP 400 (RR 1:2). Setup lain dicatat sebagai pelanggaran.',
+      'XAUUSD: peringatan di setengah dari batas loss kotor bulanan (1.000 pips).',
       'Forex (6 pair): pair, SL, dan TP sama dengan V7. SL 30 / TP 60 untuk AUDUSD, NZDUSD, USDCHF. SL 45 / TP 90 untuk AUDJPY, CADJPY, EURUSD.',
-      'Forex: modal $100 dibagi 3 bulan, 333 pips per bulan ($33,30).',
-      'Forex: loss kotor 333 pips per bulan. Setelah tercapai, forex berhenti sampai bulan berikutnya.',
-      'Forex: DD 333 pips per bulan, dari puncak ke titik terendah dalam bulan itu.',
-      'Forex: peringatan di 166 pips.',
+      'Forex: maksimal 5 entri per bulan, win maupun loss, semua pair digabung.',
       'Forex: maksimal 2 loss per pair per hari. Setelah loss kedua pada pair itu, pair tersebut berhenti sampai besok. Pair lain tetap boleh jalan.',
+      'Forex: peringatan di setengah dari batas loss kotor bulanan (112 pips).',
       'Maksimal 5 order per hari dan 100 per bulan, dihitung saat close.',
       'Order hanya boleh ditutup kena SL atau TP. Tenggang 15% dari SL dan TP rencana.',
       'Order yang sudah terbuka saat batas tercapai tetap diikuti sampai SL atau TP. Tidak boleh membuka order baru.',
       'Sinyal baru yang dibuat setelah batas tercapai dicatat sebagai pelanggaran.',
       'Pending maksimal 2 posisi (pending dan running). Pending yang sudah running tidak boleh dibatalkan atau ditutup manual. Pending melebihi 2 dicatat sebagai pelanggaran.',
-      'Maksimal rugi per bulan untuk investor $330 (33% dari $1.000).',
+      'Maksimal rugi per bulan untuk investor 33% dari modal minimal ($221).',
       'Situs hanya mencatat pelanggaran, tidak memblokir input.'
     ] };
 }
