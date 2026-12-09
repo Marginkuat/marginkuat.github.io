@@ -18560,7 +18560,7 @@ function aturanResmiV31(){
 }
 async function kunciAturanResmi(ver){
   if(!isAdmin){toast('❌ Harus masuk sebagai Admin untuk mengunci aturan');return;}
-  const A=ver==='v6-eurusd'?aturanResmiV6E():ver==='v7-eurusd'?aturanResmiV7E():ver==='v5-crypto89'?aturanResmiV4C():ver==='kriteria-gagal-crypto89-v4'?KRITERIA_GAGAL_CRYPTO89_V4:(ver==='v5'?aturanResmiV5():((ver==='kriteria-gagal-crypto89'?KRITERIA_GAGAL_CRYPTO89:(ver==='kriteria-gagal-v4'?kriteriaGagalV4():(ver==='v4'?aturanResmiV4():ver==='v3-crypto89'?aturanResmiV3C():(ver==='v3.1'?aturanResmiV31():(ver==='v3'?aturanResmiV3():(ver==='v2'?aturanResmiV2():aturanResmiV1()))))))));
+  const A=ver==='v6-eurusd'?aturanResmiV6E():ver==='v7-eurusd'?aturanResmiV7E():ver==='v8-eurusd'?aturanResmiV8E():ver==='v5-crypto89'?aturanResmiV4C():ver==='kriteria-gagal-crypto89-v4'?KRITERIA_GAGAL_CRYPTO89_V4:(ver==='v5'?aturanResmiV5():((ver==='kriteria-gagal-crypto89'?KRITERIA_GAGAL_CRYPTO89:(ver==='kriteria-gagal-v4'?kriteriaGagalV4():(ver==='v4'?aturanResmiV4():ver==='v3-crypto89'?aturanResmiV3C():(ver==='v3.1'?aturanResmiV31():(ver==='v3'?aturanResmiV3():(ver==='v2'?aturanResmiV2():aturanResmiV1()))))))));
   if(cachedAturanKunci.riwayat.some(x=>x.versi===A.versi)){ toast('🔒 Versi '+A.versi+' sudah terkunci. Perubahan aturan harus lewat versi baru.'); return; }
   const hash=await hitungSidikJariAturan(A);
   if(!hash){ toast('❌ Browser ini tidak mendukung SHA-256 (perlu HTTPS). Kunci dibatalkan.'); return; }
@@ -19282,6 +19282,60 @@ async function perbaruiStatusV7E(){
 }
 async function kunciV7E(){ await kunciAturanResmi('v7-eurusd'); await perbaruiStatusV7E(); }
 setTimeout(()=>{ try{ perbaruiStatusV7E(); }catch(e){} }, 3000);
+function aturanResmiV8E(){
+  return { versi:'v8-eurusd', ditetapkan:'belum dikunci', berlakuSejak:'2027-01-01T00:00', menggantikan:'v7-eurusd',
+    aturan:[
+      'Modal minimal $1.000: XAUUSD $900, forex $100.',
+      'Lot 0,01 (1 pip = $0,10).',
+      'Saldo habis: subscriber wajib menambah modal sebelum sinyal dilanjutkan.',
+      'XAUUSD: loss kotor 3.000 pips per bulan ($300). Setelah tercapai, XAUUSD berhenti sampai bulan berikutnya.',
+      'XAUUSD: DD 3.000 pips per bulan ($300), dari puncak ke titik terendah dalam bulan itu.',
+      'XAUUSD: peringatan di 1.500 pips.',
+      'XAUUSD: SL 200, TP 400 (RR 1:2). Setup lain dicatat sebagai pelanggaran.',
+      'XAUUSD: maksimal 2 loss per hari. Setelah loss kedua, XAUUSD berhenti sampai besok.',
+      'Forex (6 pair): pair, SL, dan TP sama dengan V7. SL 30 / TP 60 untuk AUDUSD, NZDUSD, USDCHF. SL 45 / TP 90 untuk AUDJPY, CADJPY, EURUSD.',
+      'Forex: modal $100 dibagi 3 bulan, 333 pips per bulan ($33,30).',
+      'Forex: loss kotor 333 pips per bulan. Setelah tercapai, forex berhenti sampai bulan berikutnya.',
+      'Forex: DD 333 pips per bulan, dari puncak ke titik terendah dalam bulan itu.',
+      'Forex: peringatan di 166 pips.',
+      'Forex: maksimal 2 loss per pair per hari. Setelah loss kedua pada pair itu, pair tersebut berhenti sampai besok. Pair lain tetap boleh jalan.',
+      'Maksimal 5 order per hari dan 100 per bulan, dihitung saat close.',
+      'Order hanya boleh ditutup kena SL atau TP. Tenggang 15% dari SL dan TP rencana.',
+      'Order yang sudah terbuka saat batas tercapai tetap diikuti sampai SL atau TP. Tidak boleh membuka order baru.',
+      'Sinyal baru yang dibuat setelah batas tercapai dicatat sebagai pelanggaran.',
+      'Pending maksimal 2 posisi (pending dan running). Pending yang sudah running tidak boleh dibatalkan atau ditutup manual. Pending melebihi 2 dicatat sebagai pelanggaran.',
+      'Maksimal rugi per bulan untuk investor $330 (33% dari $1.000).',
+      'Situs hanya mencatat pelanggaran, tidak memblokir input.'
+    ] };
+}
+function blokV8E(){
+  const A=aturanResmiV8E();
+  const isi=A.aturan.map(function(t,i){ return (i+1)+'. '+t; }).join('<br>');
+  return '<details open style="border:1.5px solid #60A5FA;border-radius:12px;background:var(--bg0);padding:0 12px;margin-bottom:10px">'
+   +'<summary style="cursor:pointer;list-style:none;padding:12px 0;font-size:12px;font-weight:800;color:#60A5FA;letter-spacing:.4px">📜 ATURAN V8 — DATUK EURUSD · berlaku 1 Jan 2027 (belum aktif) ▸</summary>'
+   +'<div style="font-size:10px;color:#E5E7EB;line-height:1.6;padding-bottom:12px">'+isi+'<div id="v8StatusKunci" style="margin-top:10px"></div></div></details>';
+}
+async function perbaruiStatusV8E(){
+  const el=document.getElementById('v8StatusKunci'); if(!el) return;
+  try{ if(typeof loadAturanKunci==='function') await loadAturanKunci(); }catch(e){}
+  const c=((cachedAturanKunci&&cachedAturanKunci.riwayat)||[]).find(x=>x.versi==='v8-eurusd');
+  if(c){ el.innerHTML='<div style="font-size:11px;color:#4ADE80;font-weight:800">🔒 Terkunci pada '+new Date(c.dikunciPada).toLocaleString('id-ID')+'</div><div style="font-size:9px;color:#E5E7EB;word-break:break-all">Sidik jari: '+(c.hash||'-')+'</div>'; return; }
+  el.innerHTML='<div style="font-size:11px;color:#FACC15;font-weight:800">❗ Belum dikunci di server.</div>'+(isAdmin?'<button onclick="kunciV8E()" style="margin-top:6px;padding:8px 12px;border-radius:8px;border:1.5px solid #60A5FA;background:transparent;color:#FFFFFF;font-size:11px;font-weight:800;cursor:pointer">🔒 Kunci Aturan V8</button>':'');
+}
+async function kunciV8E(){ await kunciAturanResmi('v8-eurusd'); await perbaruiStatusV8E(); }
+function pasangV8(){
+  const ref=document.getElementById('ringkasDepan'); if(!ref) return;
+  let box=document.getElementById('aturanResmiV8Box');
+  if(!box){
+    box=document.createElement('div'); box.id='aturanResmiV8Box'; box.style.cssText='margin:12px 0';
+    box.innerHTML=blokV8E();
+    ref.insertAdjacentElement('afterend', box);
+    perbaruiStatusV8E();
+  }
+  box.style.display=(document.body.getAttribute('data-akun')||'')==='analis' ? '' : 'none';
+}
+setTimeout(pasangV8, 1500);
+setInterval(pasangV8, 3000);
 function pasangV7(){
   const b5=document.getElementById('bannerV5'); if(b5) b5.style.display=eurV6Aktif()?'none':'';
   const ref=document.getElementById('ringkasDepan'); if(!ref) return;
