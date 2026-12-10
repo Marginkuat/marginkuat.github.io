@@ -271,7 +271,7 @@ function rdKartuEurAuto(judul, sub, modal, rem, loss, dd, peringatan){
    +'Modal minimal (aturan): <b style="color:#FFFFFF">$'+f(modal)+'</b><br>'
    +'Batas V8: XAUUSD 10 entri per bulan, forex 5 entri per pair per bulan. Tidak ada REM gabungan.<br>'
    +'Loss kotor gabungan: <b style="color:#FFFFFF">'+f(loss)+' pips</b>, DD: <b style="color:#FFFFFF">'+f(dd)+' pips</b><br>'
-   +'Peringatan: XAUUSD 1.000 pips, forex 112 pips. Lihat ringkas V8 di bawah.'
+   +'Peringatan: XAUUSD 1.150 pips, forex 647 pips. Lihat ringkas V8 di bawah.'
    +'</div></div>';
 }
 function rdKartu(judul, sub, modal, rem, loss, dd, peringatan){
@@ -16948,7 +16948,7 @@ function versiEurusdUntuk(tgl){ const t=String(tgl||'').slice(0,10); if(t>='2026
 function eurV6Aktif(){ const d=new Date(); return (d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())>=20261206; }
 function eurV8Aktif(){ const d=new Date(); return (d.getFullYear()*100+d.getMonth()+1)>=202701; }
 function eurRemTotal(){ return eurV6Aktif()?2350:V4_REM_USD_TOTAL; }
-function eurModalMin(){ if(eurV8Aktif()) return 670; return eurV6Aktif()?705:V4_MODAL.TOTAL; }
+function eurModalMin(){ if(eurV8Aktif()) return 1080; return eurV6Aktif()?705:V4_MODAL.TOTAL; }
 function eurPeringatanBox(net){ return '<div style="background:#3B2A05;border:2px solid #FBBF24;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12px;color:#FDE68A;line-height:1.5"><b>⚠️ Peringatan: rugi bersih bulan ini '+fmtPips1(net)+' pips (peringatan di 1.000 pips).</b><br>Situs hanya mencatat. Input sinyal tidak diblokir. Order yang tidak sesuai aturan V6 dicatat sebagai pelanggaran.</div>'; }
 function batasAktifXAUUSD(){ return {modal:eurModalMin(), stopUsd:eurRemTotal()}; }
 function batasAturanV2(g){
@@ -18059,14 +18059,6 @@ function auditChannelV8(g,bk){
   byClose.forEach(r=>{
     if(isAu(r)){ nXau++; if(nXau>10) tambah(r,'pasti','Melebihi 10 entri XAUUSD per bulan','Entri ke-'+nXau+' bulan ini.'); }
     else { const nmF=(r.simbol||'').toUpperCase(); nFxPair[nmF]=(nFxPair[nmF]||0)+1; if(nFxPair[nmF]>5) tambah(r,'pasti','Melebihi 5 entri per pair forex per bulan', nmF+' entri ke-'+nFxPair[nmF]+' bulan ini.'); }
-  });
-  // (D) maksimal 5 order per hari dan 100 per bulan (dihitung saat close)
-  const cntHari={}; let cntBulan=0;
-  byClose.forEach(r=>{
-    const t=String(r.tanggal).slice(0,10);
-    cntHari[t]=(cntHari[t]||0)+1; cntBulan++;
-    if(cntHari[t]>5) tambah(r,'pasti','Melebihi 5 order per hari','Order ke-'+cntHari[t]+' pada '+t+'.');
-    if(cntBulan>100) tambah(r,'pasti','Melebihi 100 order per bulan','Order ke-'+cntBulan+' bulan ini.');
   });
   // (E) XAUUSD: setelah 2 loss di hari yang sama, tidak boleh dibuka lagi. Forex: per pair, setelah 2 loss di hari yang sama.
   urut.forEach(r=>{
@@ -19409,23 +19401,23 @@ setTimeout(()=>{ try{ perbaruiStatusV7E(); }catch(e){} }, 3000);
 function aturanResmiV8E(){
   return { versi:'v8-eurusd', ditetapkan:'belum dikunci', berlakuSejak:'2027-01-01T00:00', menggantikan:'v7-eurusd',
     aturan:[
-      'Modal minimal $670: XAUUSD $600 (3 × $200), forex $70 (3 × $22,50, dibulatkan). Rekomendasi modal $1.000.',
+      'Modal minimal $1.080: XAUUSD $690 (3 × $230), forex $390 (3 × $129,38, dibulatkan). Rekomendasi modal $1.200.',
       'Lot 0,01 (1 pip = $0,10).',
       'Saldo habis: subscriber wajib menambah modal sebelum sinyal dilanjutkan.',
       'XAUUSD: maksimal 10 entri per bulan, win maupun loss. Setelah entri ke-10, XAUUSD berhenti sampai bulan berikutnya.',
       'XAUUSD: maksimal 2 loss per hari. Setelah loss kedua, XAUUSD berhenti sampai besok.',
       'XAUUSD: SL 200, TP 400 (RR 1:2). Setup lain dicatat sebagai pelanggaran.',
-      'XAUUSD: peringatan di setengah dari batas loss kotor bulanan (1.000 pips).',
+      'XAUUSD: peringatan di setengah dari loss kotor maksimal per bulan (1.150 pips).',
       'Forex (6 pair): pair, SL, dan TP sama dengan V7. SL 30 / TP 60 untuk AUDUSD, NZDUSD, USDCHF. SL 45 / TP 90 untuk AUDJPY, CADJPY, EURUSD.',
       'Forex: maksimal 5 entri per pair per bulan, win maupun loss.',
       'Forex: maksimal 2 loss per pair per hari. Setelah loss kedua pada pair itu, pair tersebut berhenti sampai besok. Pair lain tetap boleh jalan.',
-      'Forex: peringatan di setengah dari batas loss kotor bulanan (112 pips).',
-      'Maksimal 5 order per hari dan 100 per bulan, dihitung saat close.',
+      'Forex: peringatan di setengah dari loss kotor maksimal per bulan (647 pips).',
+      'Per bulan: maksimal 10 entri XAUUSD dan 5 entri forex per pair per bulan, win maupun loss, dihitung saat close.',
       'Order hanya boleh ditutup kena SL atau TP. Tenggang 15% dari SL dan TP rencana.',
       'Order yang sudah terbuka saat batas tercapai tetap diikuti sampai SL atau TP. Tidak boleh membuka order baru.',
       'Sinyal baru yang dibuat setelah batas tercapai dicatat sebagai pelanggaran.',
       'Pending maksimal 2 posisi (pending dan running). Pending yang sudah running tidak boleh dibatalkan atau ditutup manual. Pending melebihi 2 dicatat sebagai pelanggaran.',
-      'Maksimal rugi per bulan untuk investor 33% dari modal minimal ($221).',
+      'Maksimal rugi per bulan untuk investor 33% dari modal minimal ($356).',
       'Situs hanya mencatat pelanggaran, tidak memblokir input.'
     ] };
 }
@@ -20230,16 +20222,16 @@ function renderRingkasV8Box(box, rb, hari){
    +baris('Entri bulan ini', au.length+' dari 10', 'maks 10', cEl(au.length,10))
    +baris('Entri hari ini', auH.length, 'tercatat', '#E5E7EB')
    +baris('Loss XAUUSD hari ini', lossAuH+' dari 2', stXau, lossAuH>=2?'#F87171':(lossAuH===1?'#FACC15':'#4ADE80'))
-   +baris('Loss kotor XAUUSD bulan ini', f1(lossAu)+' pips', 'peringatan 1.000', cEl(lossAu,1000))
+   +baris('Loss kotor XAUUSD bulan ini', f1(lossAu)+' pips', 'peringatan 1.150', cEl(lossAu,1150))
    +baris('DD XAUUSD bulan ini', f1(ddAu)+' pips', 'puncak ke dasar', '#E5E7EB')
    +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex (6 pair, maks 5 entri per pair per bulan, 2 loss per pair per hari)</td></tr>'
    +baris('Entri per pair (terbanyak)', Math.max(0,...Object.values(fx.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{})))+' dari 5', 'maks 5 per pair', cEl(Math.max(0,...Object.values(fx.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{}))),5))
-   +baris('Loss kotor forex bulan ini', f1(lossFx)+' pips', 'peringatan 112', cEl(lossFx,112))
+   +baris('Loss kotor forex bulan ini', f1(lossFx)+' pips', 'peringatan 647', cEl(lossFx,647))
    +baris('DD forex bulan ini', f1(ddFx)+' pips', 'puncak ke dasar', '#E5E7EB')
    +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex per pair hari ini (info)</td></tr>'
    + pairBlok
    +'</table>'
-   +'<div style="font-size:10px;color:#9aa396;margin-top:8px;line-height:1.5">Modal minimal $670, rekomendasi $1.000. Maksimal rugi investor $221 per bulan. Situs hanya mencatat pelanggaran, tidak memblokir input.</div>'
+   +'<div style="font-size:10px;color:#9aa396;margin-top:8px;line-height:1.5">Modal minimal $1.080, rekomendasi $1.200. Maksimal rugi investor $356 per bulan. Situs hanya mencatat pelanggaran, tidak memblokir input.</div>'
    +'</div>';
 }
 function renderRingkasV4(){
@@ -20486,12 +20478,12 @@ function bannerEurV8(dd3){
   const lossAuHari=au.filter(r=>String(r.tanggal).slice(0,10)===hariIni && parseFloat(r.pips||0)<0).length;
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
   const lossAu=lossOf(au), ddAu=ddOf(au), lossFx=lossOf(fx), ddFx=ddOf(fx);
-  const teks='XAUUSD: entri '+au.length+' dari 10, loss kotor '+f(lossAu)+' pips (peringatan 1.000), DD '+f(ddAu)+' pips. Loss hari ini '+lossAuHari+' dari 2.<br>'
-    +'Forex: entri per pair maks '+maxFxPairV8+' dari 5, loss kotor '+f(lossFx)+' pips (peringatan 112), DD '+f(ddFx)+' pips.<br>'
-    +'Total loss kotor '+f(lossAu+lossFx)+' pips, DD '+f(ddOf(rows))+' pips. Modal minimal $670, rekomendasi $1.000.';
+  const teks='XAUUSD: entri '+au.length+' dari 10, loss kotor '+f(lossAu)+' pips (peringatan 1.150), DD '+f(ddAu)+' pips. Loss hari ini '+lossAuHari+' dari 2.<br>'
+    +'Forex: entri per pair maks '+maxFxPairV8+' dari 5, loss kotor '+f(lossFx)+' pips (peringatan 647), DD '+f(ddFx)+' pips.<br>'
+    +'Total loss kotor '+f(lossAu+lossFx)+' pips, DD '+f(ddOf(rows))+' pips. Modal minimal $1.080, rekomendasi $1.200.';
   const maxFxPairV8=Math.max(0,...Object.values(fx.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{})));
   if(au.length>=10 || maxFxPairV8>=5 || lossAuHari>=2) return kotak('#7F1D1D','#F87171','⛔ KUOTA HABIS / BERHENTI', teks);
-  if(lossAu>=1000 || lossFx>=112 || lossAuHari===1) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', teks);
+  if(lossAu>=1150 || lossFx>=647 || lossAuHari===1) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', teks);
   return kotak('#14532D','#4ADE80','✅ LANJUT', teks);
 }
 function bannerEurGabung(dd3){ if(eurV8Aktif()) return bannerEurV8(dd3); return bannerEurUtama(dd3)+bannerXauInfo(); }
