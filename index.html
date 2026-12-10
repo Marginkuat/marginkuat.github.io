@@ -269,7 +269,7 @@ function rdKartuEurAuto(judul, sub, modal, rem, loss, dd, peringatan){
    +'<div style="font-size:10px;color:#9aa396;margin-bottom:6px">'+sub2+'</div>'
    +'<div style="font-size:11px;line-height:1.7;color:#E5E7EB">'
    +'Modal minimal (aturan): <b style="color:#FFFFFF">$'+f(modal)+'</b><br>'
-   +'Batas V8: XAUUSD 10 entri, forex 5 entri per bulan. Tidak ada REM gabungan.<br>'
+   +'Batas V8: XAUUSD 10 entri per bulan, forex 5 entri per pair per bulan. Tidak ada REM gabungan.<br>'
    +'Loss kotor gabungan: <b style="color:#FFFFFF">'+f(loss)+' pips</b>, DD: <b style="color:#FFFFFF">'+f(dd)+' pips</b><br>'
    +'Peringatan: XAUUSD 1.000 pips, forex 112 pips. Lihat ringkas V8 di bawah.'
    +'</div></div>';
@@ -18055,10 +18055,10 @@ function auditChannelV8(g,bk){
     if(pp>0 && Math.abs(pp-A.tp)>A.tp*V7_TOL) tambah(r,'pasti','Ditutup tidak kena TP (penutupan manual?)','Untung '+pp+' pips, TP aturan '+A.tp+' (toleransi 15%).');
   });
   // (C) jatah entri per bulan: XAUUSD 10, forex 5 (dihitung saat close)
-  let nXau=0, nFx=0;
+  let nXau=0; const nFxPair={};
   byClose.forEach(r=>{
     if(isAu(r)){ nXau++; if(nXau>10) tambah(r,'pasti','Melebihi 10 entri XAUUSD per bulan','Entri ke-'+nXau+' bulan ini.'); }
-    else { nFx++; if(nFx>5) tambah(r,'pasti','Melebihi 5 entri forex per bulan','Entri forex ke-'+nFx+' bulan ini.'); }
+    else { const nmF=(r.simbol||'').toUpperCase(); nFxPair[nmF]=(nFxPair[nmF]||0)+1; if(nFxPair[nmF]>5) tambah(r,'pasti','Melebihi 5 entri per pair forex per bulan', nmF+' entri ke-'+nFxPair[nmF]+' bulan ini.'); }
   });
   // (D) maksimal 5 order per hari dan 100 per bulan (dihitung saat close)
   const cntHari={}; let cntBulan=0;
@@ -19417,7 +19417,7 @@ function aturanResmiV8E(){
       'XAUUSD: SL 200, TP 400 (RR 1:2). Setup lain dicatat sebagai pelanggaran.',
       'XAUUSD: peringatan di setengah dari batas loss kotor bulanan (1.000 pips).',
       'Forex (6 pair): pair, SL, dan TP sama dengan V7. SL 30 / TP 60 untuk AUDUSD, NZDUSD, USDCHF. SL 45 / TP 90 untuk AUDJPY, CADJPY, EURUSD.',
-      'Forex: maksimal 5 entri per bulan, win maupun loss, semua pair digabung.',
+      'Forex: maksimal 5 entri per pair per bulan, win maupun loss.',
       'Forex: maksimal 2 loss per pair per hari. Setelah loss kedua pada pair itu, pair tersebut berhenti sampai besok. Pair lain tetap boleh jalan.',
       'Forex: peringatan di setengah dari batas loss kotor bulanan (112 pips).',
       'Maksimal 5 order per hari dan 100 per bulan, dihitung saat close.',
@@ -20220,7 +20220,7 @@ function renderRingkasV8Box(box, rb, hari){
   const pairBlok=pairs.map(pr=>{
     const hp=fxH.filter(r=>String(r.simbol||'').toUpperCase()===pr);
     const lp=hp.filter(r=>parseFloat(r.pips||0)<0).length;
-    return baris(pr,'order '+hp.length+' · loss '+lp+' dari 2', lp>=2?'berhenti sampai besok':(lp===1?'1 loss':'belum ada loss'), lp>=2?'#F87171':(lp===1?'#FACC15':'#4ADE80'));
+    return baris(pr,'hari ini '+hp.length+' · bulan ini '+fx.filter(r=>String(r.simbol||'').toUpperCase()===pr).length+'/5 · loss '+lp+'/2', lp>=2?'berhenti sampai besok':(lp===1?'1 loss':'belum ada loss'), lp>=2?'#F87171':(lp===1?'#FACC15':'#4ADE80'));
   }).join('');
   const stXau = lossAuH>=2 ? 'XAUUSD berhenti sampai besok' : 'boleh lanjut';
   box.innerHTML = '<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #60A5FA">'
@@ -20232,8 +20232,8 @@ function renderRingkasV8Box(box, rb, hari){
    +baris('Loss XAUUSD hari ini', lossAuH+' dari 2', stXau, lossAuH>=2?'#F87171':(lossAuH===1?'#FACC15':'#4ADE80'))
    +baris('Loss kotor XAUUSD bulan ini', f1(lossAu)+' pips', 'peringatan 1.000', cEl(lossAu,1000))
    +baris('DD XAUUSD bulan ini', f1(ddAu)+' pips', 'puncak ke dasar', '#E5E7EB')
-   +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex (6 pair, maks 5 entri, 2 loss per pair per hari)</td></tr>'
-   +baris('Entri bulan ini', fx.length+' dari 5', 'maks 5', cEl(fx.length,5))
+   +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex (6 pair, maks 5 entri per pair per bulan, 2 loss per pair per hari)</td></tr>'
+   +baris('Entri per pair (terbanyak)', Math.max(0,...Object.values(fx.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{})))+' dari 5', 'maks 5 per pair', cEl(Math.max(0,...Object.values(fx.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{}))),5))
    +baris('Loss kotor forex bulan ini', f1(lossFx)+' pips', 'peringatan 112', cEl(lossFx,112))
    +baris('DD forex bulan ini', f1(ddFx)+' pips', 'puncak ke dasar', '#E5E7EB')
    +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex per pair hari ini (info)</td></tr>'
@@ -20487,9 +20487,10 @@ function bannerEurV8(dd3){
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
   const lossAu=lossOf(au), ddAu=ddOf(au), lossFx=lossOf(fx), ddFx=ddOf(fx);
   const teks='XAUUSD: entri '+au.length+' dari 10, loss kotor '+f(lossAu)+' pips (peringatan 1.000), DD '+f(ddAu)+' pips. Loss hari ini '+lossAuHari+' dari 2.<br>'
-    +'Forex: entri '+fx.length+' dari 5, loss kotor '+f(lossFx)+' pips (peringatan 112), DD '+f(ddFx)+' pips.<br>'
+    +'Forex: entri per pair maks '+maxFxPairV8+' dari 5, loss kotor '+f(lossFx)+' pips (peringatan 112), DD '+f(ddFx)+' pips.<br>'
     +'Total loss kotor '+f(lossAu+lossFx)+' pips, DD '+f(ddOf(rows))+' pips. Modal minimal $670, rekomendasi $1.000.';
-  if(au.length>=10 || fx.length>=5 || lossAuHari>=2) return kotak('#7F1D1D','#F87171','⛔ KUOTA HABIS / BERHENTI', teks);
+  const maxFxPairV8=Math.max(0,...Object.values(fx.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{})));
+  if(au.length>=10 || maxFxPairV8>=5 || lossAuHari>=2) return kotak('#7F1D1D','#F87171','⛔ KUOTA HABIS / BERHENTI', teks);
   if(lossAu>=1000 || lossFx>=112 || lossAuHari===1) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', teks);
   return kotak('#14532D','#4ADE80','✅ LANJUT', teks);
 }
