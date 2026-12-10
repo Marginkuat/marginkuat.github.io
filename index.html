@@ -20508,7 +20508,9 @@ function bannerBiayaSub(grup){
   const usd=n=>'$'+(Math.abs(n)*NILAI_PIP_USD).toFixed(2).replace('.',',');
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
   const info='Biaya sub Rp200.000 ≈ $'+biayaUsd.toFixed(2).replace('.',',')+' ≈ '+biayaPips+' pips (lot 0,01, kurs Rp17.000/$). Net bulan ini '+f(net)+' pips, tanpa spread dan swap.';
-  if(sisa>10) return kotak('#14532D','#4ADE80','✅ Sudah untung setelah biaya sub', info+' Sisa untung: '+f(sisa)+' pips ('+usd(sisa)+').');
+  const xauN=rows.filter(r=>String(r.simbol||'').toUpperCase()==='XAUUSD').length;
+  const sisaJatah = grup==='XAUUSD' ? Math.max(0,10-xauN) : null;
+  if(sisa>10) return kotak('#14532D','#4ADE80','🛑 Target biaya sub tercapai: STOP, jangan buat signal lagi bulan ini', info+' Sisa untung: '+f(sisa)+' pips ('+usd(sisa)+').'+(sisaJatah!==null?' Jatah XAUUSD masih '+sisaJatah+', tetap stop.':' Jatah bulan ini masih ada, tetap stop.'));
   if(sisa>=-10) return kotak('#78350F','#FBBF24','⚠️ Impas untuk bayar sub', info+' Hasil bulan ini hanya cukup untuk membayar biaya sub.');
   return kotak('#7F1D1D','#F87171','⛔ Belum untung setelah biaya sub', info+' Kurang '+f(-sisa)+' pips ('+usd(-sisa)+') untuk menutupi biaya sub.');
 }
