@@ -260,6 +260,20 @@ function rdHitung(rows,bk){
   rb.forEach(r=>{ const q=parseFloat(r.pips||0)||0; cum+=q; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; if(q<0) loss-=q; });
   return {n:rb.length, loss:loss, dd:dd, net:cum};
 }
+function rdKartuEurAuto(judul, sub, modal, rem, loss, dd, peringatan){
+  if(!eurV8Aktif()) return rdKartu(judul, sub, modal, rem, loss, dd, peringatan);
+  const f=n=>Math.round(n).toLocaleString('id-ID');
+  const sub2=String(sub).replace(' · forex + XAUUSD digabung','');
+  return '<div style="flex:1 1 260px;background:#161a15;border:1px solid #60A5FA;border-radius:12px;padding:10px 12px">'
+   +'<div style="font-size:12px;font-weight:800;color:#FFFFFF">'+judul+'</div>'
+   +'<div style="font-size:10px;color:#9aa396;margin-bottom:6px">'+sub2+'</div>'
+   +'<div style="font-size:11px;line-height:1.7;color:#E5E7EB">'
+   +'Modal minimal (aturan): <b style="color:#FFFFFF">$'+f(modal)+'</b><br>'
+   +'Batas V8: XAUUSD 10 entri, forex 5 entri per bulan. Tidak ada REM gabungan.<br>'
+   +'Loss kotor gabungan: <b style="color:#FFFFFF">'+f(loss)+' pips</b>, DD: <b style="color:#FFFFFF">'+f(dd)+' pips</b><br>'
+   +'Peringatan: XAUUSD 1.000 pips, forex 112 pips. Lihat ringkas V8 di bawah.'
+   +'</div></div>';
+}
 function rdKartu(judul, sub, modal, rem, loss, dd, peringatan){
   const pct = rem>0 ? Math.round(loss/rem*100) : 0;
   let st, warna;
@@ -315,7 +329,7 @@ function renderRingkasDepan(){
       const eur=rdHitung((cachedSinyalAnalis.XAUUSD)||[], bk);
       const v6=eurV6Aktif();
       el.innerHTML='<div style="font-size:11px;font-weight:800;color:#FDE68A;margin-bottom:8px">📊 RISIKO BULAN INI · Datuk EURUSD</div><div style="display:flex;flex-wrap:wrap;gap:10px">'
-        + rdKartu('Datuk EURUSD', (v6?'Aturan V7':'Aturan V5')+' · forex + XAUUSD digabung · '+eur.n+' order tertutup', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
+        + rdKartuEurAuto('Datuk EURUSD', (eurV8Aktif()?'Aturan V8':(v6?'Aturan V7':'Aturan V5'))+' · forex + XAUUSD digabung · '+eur.n+' order tertutup', eurModalMin(), eurRemTotal(), eur.loss, eur.dd, v6?1000:0)
         + '</div>';
     } else {
       const cry=rdHitung((cachedSinyalAnalis.FOREX)||[], bk);
@@ -19288,13 +19302,13 @@ function renderRingkasV3C(){
   box.innerHTML='<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #34D399">'
     +'<div style="font-size:10px;color:#FFFFFF;font-weight:800;letter-spacing:.5px">📋 RINGKAS ATURAN '+(v4?(crypto89BatasRemPips()===2510?'V6':'V5'):'V3')+' — DATUK CRYPTO 89 · BULAN INI</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px">'
-    +baris('Order close hari ini', nHari, 'maks '+A.maxOrderHari, w(nHari,A.maxOrderHari))
-    +baris('Order close bulan ini', nBulan, 'maks '+A.maxOrderBulan, w(nBulan,A.maxOrderBulan))
+  +(crypto89BatasRemPips()===2510 ? baris('Order close hari ini (per pair)', nHari, 'maks 2 per pair', w(Math.max(0,...Object.values(rb.filter(r=>String(r.tanggal).slice(0,10)===hari).reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{}))),2)) : baris('Order close hari ini', nHari, 'maks '+A.maxOrderHari, w(nHari,A.maxOrderHari)))
+  +(crypto89BatasRemPips()===2510 ? baris('Order close bulan ini (per pair)', nBulan, 'maks 5 per pair', w(Math.max(0,...Object.values(rb.reduce((o,r)=>{const k=String(r.simbol||'').toUpperCase(); o[k]=(o[k]||0)+1; return o;},{}))),5)) : baris('Order close bulan ini', nBulan, 'maks '+A.maxOrderBulan, w(nBulan,A.maxOrderBulan)))
     +baris('Loss kotor bulan ini', f1(lossKotor)+' pips', 'REM '+rem+' pips ($'+(rem*A.nilaiPipUsd)+')', w(lossKotor,rem))
     +baris(v4?'Modal minimal':'Modal investor', '$'+(v4?(crypto89BatasRemPips()===2510?753:360):A.modalUsd), '3 bulan × $'+(rem*A.nilaiPipUsd), '#FFFFFF')
     +pairBlok
     +'</table>'
-    +'<div style="font-size:9px;color:#E5E7EB;margin-top:6px;line-height:1.5">'+(v4?'Batas REM 1.200 pips ($120) per bulan. Loss kotor = pips order yang kena SL saja (win tidak mengurangi).':'Rata-rata SL 8 pair = 54,375 → dibulatkan 60 pips. 100 order × 60 pips = 6.000 pips ($600). Loss kotor = pips order yang kena SL saja (win tidak mengurangi).')+'</div>'
+    +'<div style="font-size:9px;color:#E5E7EB;margin-top:6px;line-height:1.5">'+(v4?(crypto89BatasRemPips()===2510?'Batas REM 2.510 pips ($251) per bulan.':'Batas REM 1.200 pips ($120) per bulan.')+' Loss kotor = pips order yang kena SL saja (win tidak mengurangi).':'Rata-rata SL 8 pair = 54,375 → dibulatkan 60 pips. 100 order × 60 pips = 6.000 pips ($600). Loss kotor = pips order yang kena SL saja (win tidak mengurangi).')+'</div>'
     +'</div>';
 }
 (function(){ const _r=renderBatasDDCard; renderBatasDDCard=function(){ _r.apply(this,arguments); try{ renderRingkasV3C(); }catch(e){ console.error('ringkasV3C',e); } }; })();
@@ -20190,6 +20204,44 @@ setTimeout(renderPeringatanFOREX, 1200); setInterval(renderPeringatanFOREX, 2000
 setInterval(function(){ perbaruiKriteriaGrup('FOREX').catch(function(e){ console.error('kriteriaCrypto89', e); }); }, 3000); setTimeout(renderBannerInputXAU, 1500);
 
 // Ringkasan aturan v4 (tampilan): order hari ini/bulan ini dan loss kotor, forex dan emas dihitung terpisah.
+function renderRingkasV8Box(box, rb, hari){
+  const isAu=r=>((r.simbol||'').toUpperCase()==='XAUUSD');
+  const f1=v=>(Math.round(v*10)/10).toString().replace('.',',');
+  const cEl=(v,mx)=> v>=mx?'#F87171':(v>=mx*0.8?'#FACC15':'#4ADE80');
+  const baris=(n,v,t,c)=>'<tr><td style="padding:5px 0;color:#E5E7EB">'+n+'</td><td style="padding:5px 0;text-align:right;font-weight:800;color:'+c+'">'+v+'</td><td style="padding:5px 0 5px 10px;text-align:right;color:#9aa396;font-size:11px">'+t+'</td></tr>';
+  const sortR=rs=>rs.slice().sort((a,b)=>String(a.tanggal+(a.jam||'')).localeCompare(String(b.tanggal+(b.jam||''))));
+  const lossOf=rs=>rs.reduce((x,r)=>{ const q=parseFloat(r.pips||0)||0; return q<0? x-q : x; },0);
+  const ddOf=rs=>{ let c=0,pk=0,d=0; sortR(rs).forEach(r=>{ c+=parseFloat(r.pips||0)||0; if(c>pk) pk=c; if(pk-c>d) d=pk-c; }); return d; };
+  const au=rb.filter(isAu), fx=rb.filter(r=>!isAu(r));
+  const auH=au.filter(r=>String(r.tanggal).slice(0,10)===hari), fxH=fx.filter(r=>String(r.tanggal).slice(0,10)===hari);
+  const lossAuH=auH.filter(r=>parseFloat(r.pips||0)<0).length;
+  const lossAu=lossOf(au), lossFx=lossOf(fx), ddAu=ddOf(au), ddFx=ddOf(fx);
+  const pairs=['AUDUSD','NZDUSD','USDCHF','AUDJPY','CADJPY','EURUSD'];
+  const pairBlok=pairs.map(pr=>{
+    const hp=fxH.filter(r=>String(r.simbol||'').toUpperCase()===pr);
+    const lp=hp.filter(r=>parseFloat(r.pips||0)<0).length;
+    return baris(pr,'order '+hp.length+' · loss '+lp+' dari 2', lp>=2?'berhenti sampai besok':(lp===1?'1 loss':'belum ada loss'), lp>=2?'#F87171':(lp===1?'#FACC15':'#4ADE80'));
+  }).join('');
+  const stXau = lossAuH>=2 ? 'XAUUSD berhenti sampai besok' : 'boleh lanjut';
+  box.innerHTML = '<div style="padding:12px 14px;border-radius:12px;background:var(--bg0);border:1.5px solid #60A5FA">'
+   +'<div style="font-size:12px;font-weight:800;color:#60A5FA;margin-bottom:6px">📋 RINGKAS ATURAN V8 — DATUK EURUSD · BULAN INI</div>'
+   +'<table style="width:100%;border-collapse:collapse;font-size:12px">'
+   +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">XAUUSD (maks 10 entri, 2 loss per hari)</td></tr>'
+   +baris('Entri bulan ini', au.length+' dari 10', 'maks 10', cEl(au.length,10))
+   +baris('Entri hari ini', auH.length, 'tercatat', '#E5E7EB')
+   +baris('Loss XAUUSD hari ini', lossAuH+' dari 2', stXau, lossAuH>=2?'#F87171':(lossAuH===1?'#FACC15':'#4ADE80'))
+   +baris('Loss kotor XAUUSD bulan ini', f1(lossAu)+' pips', 'peringatan 1.000', cEl(lossAu,1000))
+   +baris('DD XAUUSD bulan ini', f1(ddAu)+' pips', 'puncak ke dasar', '#E5E7EB')
+   +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex (6 pair, maks 5 entri, 2 loss per pair per hari)</td></tr>'
+   +baris('Entri bulan ini', fx.length+' dari 5', 'maks 5', cEl(fx.length,5))
+   +baris('Loss kotor forex bulan ini', f1(lossFx)+' pips', 'peringatan 112', cEl(lossFx,112))
+   +baris('DD forex bulan ini', f1(ddFx)+' pips', 'puncak ke dasar', '#E5E7EB')
+   +'<tr><td colspan="3" style="padding:8px 0 2px;font-weight:800;color:#FFFFFF">Forex per pair hari ini (info)</td></tr>'
+   + pairBlok
+   +'</table>'
+   +'<div style="font-size:10px;color:#9aa396;margin-top:8px;line-height:1.5">Modal minimal $670, rekomendasi $1.000. Maksimal rugi investor $221 per bulan. Situs hanya mencatat pelanggaran, tidak memblokir input.</div>'
+   +'</div>';
+}
 function renderRingkasV4(){
   const sisip=document.getElementById('aturanResmiV4'); if(!sisip) return;
   let box=document.getElementById('ringkasV4');
@@ -20197,6 +20249,7 @@ function renderRingkasV4(){
   const pad=n=>String(n).padStart(2,'0'), now=new Date();
   const hari=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()), bln=hari.slice(0,7);
   const rb=(cachedSinyalAnalis.XAUUSD||[]).filter(r=>r.status!=='running' && String(r.tanggal).slice(0,7)===bln && String(r.tanggal).slice(0,10)>='2026-11-01');
+  if(eurV8Aktif()){ renderRingkasV8Box(box, rb, hari); return; }
   const isAu=r=>((r.simbol||'').toUpperCase()==='XAUUSD');
   const f1=v=>(Math.round(v*10)/10).toString().replace('.',','), w=(v,mx)=> v>mx?'#F87171':(v>=mx*0.8?'#FACC15':'#4ADE80');
   const baris=(n,v,t,c)=>'<tr><td style="padding:5px 0;color:#E5E7EB">'+n+'</td><td style="padding:5px 0;text-align:right;font-weight:800;color:'+c+'">'+v+'</td><td style="padding:5px 0 5px 10px;text-align:right;color:#E5E7EB">'+t+'</td></tr>';
