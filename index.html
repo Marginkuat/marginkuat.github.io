@@ -20417,7 +20417,8 @@ function taruhBannerDdAtas(html, akun){
 // Banner DD per akun. EURUSD: peringatan 1.500 dan batas 2.000. Crypto 89: batas 1.500 saja, tanpa dolar.
 function hdrDiHost(host){ const h=document.querySelector('.header'); return (h && h.parentNode===host)?h:null; }
 function insertAfterHdr(host, el){ const h=hdrDiHost(host); if(h) host.insertBefore(el, h.nextSibling); else insertAfterHdr(host, el); }
-function bannerCryptoGabung(dd3){
+function bannerCryptoGabung(...a){ return bannerCryptoGabungInti(...a)+bannerBiayaSub('FOREX'); }
+function bannerCryptoGabungInti(dd3){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
   let loss=0, cum=0, peak=0, dd=0; rows.forEach(r=>{ const q=parseFloat(r.pips||0)||0; cum+=q; if(cum>peak) peak=cum; if(peak-cum>dd) dd=peak-cum; if(q<0) loss-=q; });
@@ -20495,7 +20496,24 @@ function bannerEurV8(dd3){
   if(lossAu>=1150 || lossFx>=647 || (_xhB.w+_xhB.l)>0) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', teks);
   return kotak('#14532D','#4ADE80','✅ LANJUT', teks);
 }
-function bannerEurGabung(dd3){ if(eurV8Aktif()) return bannerEurV8(dd3); return bannerEurUtama(dd3)+bannerXauInfo(); }
+const BIAYA_SUB_RP=200000, KURS_RP_PER_USD=17000, NILAI_PIP_USD=0.10;
+function bannerBiayaSub(grup){
+  const bk=bulanKeyNow();
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
+  const net=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);
+  const biayaUsd=BIAYA_SUB_RP/KURS_RP_PER_USD;
+  const biayaPips=Math.round(biayaUsd/NILAI_PIP_USD);
+  const sisa=net-biayaPips;
+  const f=n=>Math.round(n).toLocaleString('id-ID');
+  const usd=n=>'$'+(Math.abs(n)*NILAI_PIP_USD).toFixed(2).replace('.',',');
+  const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
+  const info='Biaya sub Rp200.000 ≈ $'+biayaUsd.toFixed(2).replace('.',',')+' ≈ '+biayaPips+' pips (lot 0,01, kurs Rp17.000/$). Net bulan ini '+f(net)+' pips, tanpa spread dan swap.';
+  if(sisa>10) return kotak('#14532D','#4ADE80','✅ Sudah untung setelah biaya sub', info+' Sisa untung: '+f(sisa)+' pips ('+usd(sisa)+').');
+  if(sisa>=-10) return kotak('#78350F','#FBBF24','⚠️ Impas untuk bayar sub', info+' Hasil bulan ini hanya cukup untuk membayar biaya sub.');
+  return kotak('#7F1D1D','#F87171','⛔ Belum untung setelah biaya sub', info+' Kurang '+f(-sisa)+' pips ('+usd(-sisa)+') untuk menutupi biaya sub.');
+}
+function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerBiayaSub('XAUUSD'); }
+function bannerEurGabungInti(dd3){ if(eurV8Aktif()) return bannerEurV8(dd3); return bannerEurUtama(dd3)+bannerXauInfo(); }
 function bannerDdKurvaAkun(dd3, akun){
   if(akun==='crypto89') return bannerCryptoGabung(dd3);
   if(akun!=='crypto89') return (eurV6Aktif()?bannerEurGabung(dd3):bannerDdKurva(dd3));
