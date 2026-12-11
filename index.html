@@ -8010,6 +8010,8 @@ function renderSatuChannelScore(g){
   const akhirBulan=new Date(skrg.getFullYear(), skrg.getMonth()+1, 0); // tanggal terakhir bulan ini
   const sisaHari=Math.max(1, Math.ceil((akhirBulan-skrg)/86400000)+1); // termasuk hari ini
   const vpPerHari = kekuranganVpTerbesar>0 ? kekuranganVpTerbesar/sisaHari : 0;
+  window._progressMedalAnalis=window._progressMedalAnalis||{};
+  window._progressMedalAnalis[g]={medalTercapai:medalTercapai, kurangSinyal:kurangSinyal, kurangVp:kurangVp, kurangVp80:kurangVp80, adaSyarat80:adaSyarat80, kurangPips:kurangPips, sisaHari:sisaHari, vpPerHari:vpPerHari, totalVpBulanIni:totalVpBulanIni, totalPipsBulanIni:totalPipsBulanIni};
   const baris=(label,now_,target_,kurang_,satuan)=>{
     const ok=kurang_<=0;
     return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border)">
@@ -20425,7 +20427,7 @@ function taruhBannerDdAtas(html, akun){
 // Banner DD per akun. EURUSD: peringatan 1.500 dan batas 2.000. Crypto 89: batas 1.500 saja, tanpa dolar.
 function hdrDiHost(host){ const h=document.querySelector('.header'); return (h && h.parentNode===host)?h:null; }
 function insertAfterHdr(host, el){ const h=hdrDiHost(host); if(h) host.insertBefore(el, h.nextSibling); else insertAfterHdr(host, el); }
-function bannerCryptoGabung(...a){ return bannerCryptoGabungInti(...a)+bannerBiayaSub('FOREX'); }
+function bannerCryptoGabung(...a){ return bannerCryptoGabungInti(...a)+bannerStatusAkun('FOREX'); }
 function bannerCryptoGabungInti(dd3){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.FOREX)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
@@ -20526,7 +20528,39 @@ function bannerBiayaSub(grup){
   if(sisa>=-10) return kotak('#78350F','#FBBF24','⚠️ Impas untuk bayar sub', info+' Hasil bulan ini hanya cukup untuk membayar biaya sub.');
   return kotak('#7F1D1D','#F87171','⛔ Belum untung setelah biaya sub', info+' Kurang '+f(-sisa)+' pips ('+usd(-sisa)+') untuk menutupi biaya sub.');
 }
-function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerBiayaSub('XAUUSD'); }
+function bannerTargetMedal(){
+  const m=(window._progressMedalAnalis||{}).XAUUSD;
+  if(!m) return '';
+  const f=n=>Math.round(n).toLocaleString('id-ID');
+  const f2=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',');
+  const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
+  if(m.medalTercapai) return kotak('#14532D','#4ADE80','✅ Syarat medal bulan ini sudah lengkap','Tidak perlu menambah entri untuk medal.');
+  const baris=[];
+  if(m.kurangSinyal>0) baris.push('Kurang '+m.kurangSinyal+' signal');
+  if(m.kurangVp>0) baris.push('Kurang '+f2(m.kurangVp)+' VP (dari syarat minimal VP)');
+  if(m.kurangPips>0) baris.push('Pips bulanan masih minus, kurang '+f(m.kurangPips)+' pips');
+  if(m.adaSyarat80 && m.kurangVp80>0) baris.push('Kurang '+f2(m.kurangVp80)+' VP (dari syarat 80% Avg Monthly VP)');
+  const kejar = m.vpPerHari>0 ? '<br>Sisa '+m.sisaHari+' hari bulan ini, butuh rata-rata '+f2(m.vpPerHari)+' VP/hari (net) untuk kejar target.' : '';
+  return kotak('#78350F','#FBBF24','⚠️ Target medal bulan ini belum lengkap', baris.join('<br>')+kejar);
+}
+function bannerStatusAkun(grup){
+  const bk=bulanKeyNow();
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
+  const net=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);
+  const biayaPips=Math.round((200000/17000)/0.10);
+  const biayaOk=net>=biayaPips;
+  const m=(window._progressMedalAnalis||{})[grup];
+  const targetOk = !!(m && m.medalTercapai);
+  const adaTarget = !!m;
+  let bg,border;
+  if(!biayaOk){ bg='#7F1D1D'; border='#F87171'; }
+  else if(adaTarget && !targetOk){ bg='#78350F'; border='#FBBF24'; }
+  else { bg='#14532D'; border='#4ADE80'; }
+  let isi='<div style="font-size:15px;font-weight:800;color:#FFFFFF">'+(biayaOk?'✅ Biaya sub Rp200.000 terpenuhi':'⛔ Biaya sub Rp200.000 belum terpenuhi')+'</div>';
+  if(adaTarget) isi+='<div style="font-size:15px;font-weight:800;color:#FFFFFF;margin-top:6px">'+(targetOk?'✅ Target analis terpenuhi':'⚠️ Target analis belum terpenuhi')+'</div>';
+  return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:'+bg+';border:2px solid '+border+';line-height:1.6">'+isi+'</div>';
+}
+function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerStatusAkun('XAUUSD'); }
 function bannerEurGabungInti(dd3){ if(eurV8Aktif()) return bannerEurV8(dd3); return bannerEurUtama(dd3)+bannerXauInfo(); }
 function bannerDdKurvaAkun(dd3, akun){
   if(akun==='crypto89') return bannerCryptoGabung(dd3);
