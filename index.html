@@ -325,9 +325,21 @@ function tesRrRingkas(R,key){
   const closed=tp+sl+man;
   const wr=closed? (tp/closed*100).toFixed(1).replace('.',',')+'%' : '–';
   const net=R.reduce((x,r)=>x+(parseFloat((r[key]||{}).pips||0)||0),0);
+  const lk=R.reduce((x,r)=>{ const p=parseFloat((r[key]||{}).pips||0)||0; return p<0 ? x-p : x; },0);
+  const dd=tesRrDd(R,key);
   const jamSL=R.filter(r=>r[key] && r[key].hasil==='SL').map(r=>r.tgl+' '+r[key].jam).join(', ')||'–';
   const jamTP=R.filter(r=>r[key] && r[key].hasil==='TP').map(r=>r.tgl+' '+r[key].jam).join(', ')||'–';
-  return {tp,sl,man,run,closed,wr,net,jamSL,jamTP};
+  return {tp,sl,man,run,closed,wr,net,lk,dd,jamSL,jamTP};
+}
+// DD = penurunan terdalam dari puncak kumulatif pips, diurutkan menurut tanggal lalu jam kena TP/SL
+function tesRrDd(R,key){
+  const items=R.filter(r=>r[key] && (r[key].hasil==='TP'||r[key].hasil==='SL'||r[key].hasil==='Manual') && r[key].pips!==undefined && r[key].pips!=='')
+    .map((r,idx)=>{ const parts=String(r.tgl||'').split('/'); const dd=(parts[0]||'00').padStart(2,'0'), mm=(parts[1]||'00').padStart(2,'0');
+      return {k:mm+dd+'|'+(r[key].jam||'99:99'), idx:idx, p:parseFloat(r[key].pips)||0}; })
+    .sort((x,y)=> x.k<y.k ? -1 : (x.k>y.k ? 1 : x.idx-y.idx));
+  let cum=0, pk=0, dd=0;
+  items.forEach(x=>{ cum+=x.p; if(cum>pk) pk=cum; if(pk-cum>dd) dd=pk-cum; });
+  return dd;
 }
 function tesRrHtml(R){
   const a=tesRrRingkas(R,'r12'), b=tesRrRingkas(R,'r11');
@@ -337,6 +349,7 @@ function tesRrHtml(R){
     +'<div style="font-size:12px;font-weight:800;color:#FFFFFF;margin-bottom:4px">'+judul+'</div>'
     +'<div style="font-size:11px;color:#E5E7EB;line-height:1.7">Kena TP: <b style="color:#4ADE80">'+x.tp+'x</b> · Kena SL: <b style="color:#F87171">'+x.sl+'x</b> · Running: '+x.run+'x<br>'
     +'WR: <b style="color:#FFFFFF">'+x.wr+'</b> · Net: <b style="color:#FFFFFF">'+(x.net>=0?'+':'')+x.net.toFixed(0)+' pips ($'+(x.net*0.1).toFixed(2).replace('.',',')+')</b><br>'
+    +'Loss kotor: <b style="color:#F87171">'+x.lk.toFixed(0)+' pips ($'+(x.lk*0.1).toFixed(2).replace('.',',')+')</b> · DD: <b style="color:#FBBF24">'+x.dd.toFixed(0)+' pips ($'+(x.dd*0.1).toFixed(2).replace('.',',')+')</b><br>'
     +'Jam kena TP: '+x.jamTP+'<br>Jam kena SL: '+x.jamSL+'</div></div>';
   const baris=R.map((r,i)=>'<tr>'+td+r.tgl+'</td>'+td+((r.arah||'–')+' '+(r.entry||'–'))+'</td>'
     +td+tesRrCell('r12',r.r12,r.entry,r.arah)+'</td>'+td+tesRrCell('r11',r.r11,r.entry,r.arah)+'</td>'
