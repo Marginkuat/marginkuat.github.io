@@ -302,6 +302,7 @@ const TES_RR_XAU_DEFAULT=[
   {tgl:'15/12', arah:'', entry:'', r12:{hasil:'SL', jam:'07:00', pips:'-200'}, r11:{hasil:'', jam:'', pips:''}, catatan:'Entry belum diisi, RR1:1 belum diisi'}
 ];
 let tesRrXauRows=null;
+let tesRrEditIdx=null;
 function tesRrLevel(entry,arah,rr){
   const e=parseFloat(String(entry).replace(',','.'));
   if(!isFinite(e) || (arah!=='SELL' && arah!=='BUY')) return null;
@@ -337,19 +338,25 @@ function tesRrHtml(R){
     +'<div style="font-size:11px;color:#E5E7EB;line-height:1.7">Kena TP: <b style="color:#4ADE80">'+x.tp+'x</b> · Kena SL: <b style="color:#F87171">'+x.sl+'x</b> · Running: '+x.run+'x<br>'
     +'WR: <b style="color:#FFFFFF">'+x.wr+'</b> · Net: <b style="color:#FFFFFF">'+(x.net>=0?'+':'')+x.net.toFixed(0)+' pips ($'+(x.net*0.1).toFixed(2).replace('.',',')+')</b><br>'
     +'Jam kena TP: '+x.jamTP+'<br>Jam kena SL: '+x.jamSL+'</div></div>';
-  const baris=R.map(r=>'<tr>'+td+r.tgl+'</td>'+td+((r.arah||'–')+' '+(r.entry||'–'))+'</td>'
+  const baris=R.map((r,i)=>'<tr>'+td+r.tgl+'</td>'+td+((r.arah||'–')+' '+(r.entry||'–'))+'</td>'
     +td+tesRrCell('r12',r.r12,r.entry,r.arah)+'</td>'+td+tesRrCell('r11',r.r11,r.entry,r.arah)+'</td>'
-    +td+(r.catatan||'')+'</td></tr>').join('');
+    +td+(r.catatan||'')+'</td>'
+    +td+'<button onclick="tesRrEdit('+i+')" style="padding:4px 8px;border-radius:6px;border:1px solid #60A5FA;background:transparent;color:#FFFFFF;font-size:11px;cursor:pointer">Edit</button></td></tr>').join('');
   const sel=id=>'<select id="'+id+'" style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px"><option value="">pilih</option><option>TP</option><option>SL</option><option>Running</option></select>';
   const inp=(id,ph,ev)=>'<input id="'+id+'" placeholder="'+ph+'" '+(ev||'')+' style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px">';
   const lbl=t=>'<div style="font-size:11px;color:#9CA3AF;margin-bottom:3px">'+t+'</div>';
   const btn=(fn,t,warna,ekstra)=>'<button onclick="'+fn+'()" style="padding:10px;border-radius:8px;border:1.5px solid '+warna+';background:transparent;color:#FFFFFF;font-size:13px;font-weight:800;cursor:pointer;'+(ekstra||'')+'">'+t+'</button>';
   const arahSel='<select id="tRrArah" onchange="tesRrPreview()" style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px"><option selected>SELL</option><option>BUY</option></select>';
+  const sedangEdit = (tesRrEditIdx!==null && R[tesRrEditIdx]);
+  const infoEdit = sedangEdit ? '<div style="font-size:12px;color:#FBBF24;font-weight:800;margin-top:6px">Sedang mengedit baris '+(tesRrEditIdx+1)+' ('+R[tesRrEditIdx].tgl+'). Ubah isi form, lalu tekan Simpan perubahan.</div>' : '';
+  const tombolA = sedangEdit
+    ? btn('tesRrTambah','Simpan perubahan','#4ADE80')+btn('tesRrBatalEdit','Batal edit','#9CA3AF')
+    : btn('tesRrTambah','+ Tambah baris','#60A5FA')+btn('tesRrHapusTerakhir','Hapus baris terakhir','#F87171');
   return '<div style="margin-top:14px;padding:12px;border-radius:12px;background:#0F172A;border:1.5px solid #60A5FA">'
     +'<div style="font-size:13px;font-weight:800;color:#60A5FA;margin-bottom:6px">🧪 Tes RR 1:2 vs 1:1 · XAUUSD (hanya admin, berdiri sendiri)</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap">'+ringkas('RR 1:2 (SL 200 / TP 400)',a)+ringkas('RR 1:1 (SL 500 / TP 500)',b)+'</div>'
-    +'<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse"><thead><tr>'+th+'Tanggal</th>'+th+'Arah & entry</th>'+th+'RR 1:2</th>'+th+'RR 1:1</th>'+th+'Catatan</th></tr></thead><tbody>'+baris+'</tbody></table></div>'
-    +'<div style="margin-top:12px;font-size:13px;font-weight:800;color:#FFFFFF">Input data</div>'
+    +'<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse"><thead><tr>'+th+'Tanggal</th>'+th+'Arah & entry</th>'+th+'RR 1:2</th>'+th+'RR 1:1</th>'+th+'Catatan</th>'+th+'Aksi</th></tr></thead><tbody>'+baris+'</tbody></table></div>'
+    +'<div style="margin-top:12px;font-size:13px;font-weight:800;color:#FFFFFF">'+(sedangEdit?'Edit baris':'Input data')+'</div>'+infoEdit
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'
     +'<div style="grid-column:1/3">'+lbl('Tanggal')+inp('tRrTgl','dd/mm')+'</div>'
     +'<div>'+lbl('Titik entri (open)')+inp('tRrEntry','contoh 3663','oninput="tesRrPreview()"')+'</div>'
@@ -359,11 +366,8 @@ function tesRrHtml(R){
     +'<div>'+lbl('RR 1:1: hasil')+sel('tRr11H')+'</div><div>'+lbl('RR 1:1: jam')+inp('tRr11J','hh:mm')+'</div>'
     +'<div style="grid-column:1/3">'+lbl('Catatan (opsional)')+inp('tRrCat','')+'</div>'
     +'</div>'
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
-    +btn('tesRrTambah','+ Tambah baris','#60A5FA')
-    +btn('tesRrHapusTerakhir','Hapus baris terakhir','#F87171')
-    +btn('tesRrPulihkan','Pulihkan contoh 14–15 Des','#FBBF24','grid-column:1/3')
-    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+tombolA+'</div>'
+    +(sedangEdit?'':'<div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px">'+btn('tesRrPulihkan','Pulihkan contoh 14–15 Des','#FBBF24')+'</div>')
     +'<div style="font-size:10px;color:#9CA3AF;margin-top:6px">SL dan TP dihitung dari titik entri dengan 1 pip = 0,10 poin. SELL: SL di atas entry, TP di bawah. BUY: sebaliknya. Pips dicatat otomatis dari hasil TP atau SL.</div>'
     +'</div>';
 }
@@ -392,15 +396,30 @@ async function tesRrSimpan(){
   if(ex.length) await api('app_settings?key=eq.tes_rr_xau','PATCH',{value:payload});
   else await api('app_settings','POST',{key:'tes_rr_xau', value:payload});
 }
+function tesRrEdit(i){
+  if(!isAdmin || tesRrXauRows===null || !tesRrXauRows[i]) return;
+  tesRrEditIdx=i; tesRrRender();
+  const r=tesRrXauRows[i];
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=(v==null?'':v); };
+  set('tRrTgl', r.tgl); set('tRrEntry', r.entry||''); set('tRrArah', r.arah||'SELL');
+  set('tRr12H', (r.r12&&r.r12.hasil)||''); set('tRr12J', (r.r12&&r.r12.jam)||'');
+  set('tRr11H', (r.r11&&r.r11.hasil)||''); set('tRr11J', (r.r11&&r.r11.jam)||'');
+  set('tRrCat', r.catatan||'');
+  tesRrPreview();
+}
+function tesRrBatalEdit(){ tesRrEditIdx=null; tesRrRender(); }
 async function tesRrTambah(){
   if(!isAdmin || tesRrXauRows===null) return;
   const g=id=>(((document.getElementById(id)||{}).value)||'').trim();
   const tgl=g('tRrTgl'); if(!tgl) return;
   const h12=g('tRr12H'), h11=g('tRr11H');
-  tesRrXauRows.push({tgl:tgl, arah:g('tRrArah'), entry:g('tRrEntry'),
+  const data={tgl:tgl, arah:g('tRrArah'), entry:g('tRrEntry'),
     r12:{hasil:h12, jam:(h12==='Running'?'':g('tRr12J')), pips:tesRrPips(h12,'r12')},
     r11:{hasil:h11, jam:(h11==='Running'?'':g('tRr11J')), pips:tesRrPips(h11,'r11')},
-    catatan:g('tRrCat')});
+    catatan:g('tRrCat')};
+  if(tesRrEditIdx!==null && tesRrXauRows[tesRrEditIdx]) tesRrXauRows[tesRrEditIdx]=data;
+  else tesRrXauRows.push(data);
+  tesRrEditIdx=null;
   await tesRrSimpan(); tesRrRender();
 }
 async function tesRrHapusTerakhir(){
@@ -409,7 +428,7 @@ async function tesRrHapusTerakhir(){
 }
 async function tesRrPulihkan(){
   if(!isAdmin) return;
-  tesRrXauRows=JSON.parse(JSON.stringify(TES_RR_XAU_DEFAULT));
+  tesRrXauRows=JSON.parse(JSON.stringify(TES_RR_XAU_DEFAULT)); tesRrEditIdx=null;
   await tesRrSimpan(); tesRrRender();
 }
 function tesRrWrapHtml(){
