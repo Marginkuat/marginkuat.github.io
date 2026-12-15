@@ -294,22 +294,107 @@ function rdKartu(judul, sub, modal, rem, loss, dd, peringatan){
    +'<div style="font-size:11px;font-weight:800;color:'+warna+';margin-top:6px">'+st+'</div>'
    +'</div>';
 }
-function rdWrTabel(rows, bk){
+// ══ TES RR 1:2 vs 1:1 · XAUUSD (khusus admin, di akun Datuk EURUSD, di bawah tabel WR). Data tersimpan di app_settings key 'tes_rr_xau'. ══
+const TES_RR_XAU_DEFAULT=[
+  {tgl:'14/12', r12:{hasil:'TP', jam:'12:00', pips:'+400'}, r11:{hasil:'TP', jam:'12:00', pips:'+500'}, catatan:'Win'},
+  {tgl:'14/12', r12:{hasil:'SL', jam:'14:00', pips:'-200'}, r11:{hasil:'Running', jam:'', pips:''}, catatan:'RR1:1 belum tutup saat dicatat'},
+  {tgl:'15/12', r12:{hasil:'SL', jam:'07:00', pips:'-200'}, r11:{hasil:'', jam:'', pips:''}, catatan:'RR1:1 belum diisi'}
+];
+let tesRrXauRows=null;
+function tesRrRingkas(R,key){
+  const rs=R.map(r=>r[key]).filter(x=>x && x.hasil);
+  const tp=rs.filter(x=>x.hasil==='TP').length, sl=rs.filter(x=>x.hasil==='SL').length;
+  const man=rs.filter(x=>x.hasil==='Manual').length, run=rs.filter(x=>x.hasil==='Running').length;
+  const closed=tp+sl+man;
+  const wr=closed? (tp/closed*100).toFixed(1).replace('.',',')+'%' : '–';
+  const net=R.reduce((x,r)=>x+(parseFloat((r[key]||{}).pips||0)||0),0);
+  const jamSL=R.filter(r=>r[key] && r[key].hasil==='SL').map(r=>r.tgl+' '+r[key].jam).join(', ')||'–';
+  const jamTP=R.filter(r=>r[key] && r[key].hasil==='TP').map(r=>r.tgl+' '+r[key].jam).join(', ')||'–';
+  return {tp,sl,man,run,closed,wr,net,jamSL,jamTP};
+}
+function tesRrHtml(R){
+  const a=tesRrRingkas(R,'r12'), b=tesRrRingkas(R,'r11');
+  const th='<th style="text-align:left;padding:4px;color:#E5E7EB;font-size:10px">';
+  const td='<td style="padding:4px;color:#FFFFFF;font-size:11px;border-top:1px solid #2a2f2a">';
+  const ringkas=(judul,x)=>'<div style="flex:1 1 220px;background:#161a15;border:1px solid #334155;border-radius:10px;padding:8px 10px">'
+    +'<div style="font-size:12px;font-weight:800;color:#FFFFFF;margin-bottom:4px">'+judul+'</div>'
+    +'<div style="font-size:11px;color:#E5E7EB;line-height:1.7">Kena TP: <b style="color:#4ADE80">'+x.tp+'x</b> · Kena SL: <b style="color:#F87171">'+x.sl+'x</b> · Running: '+x.run+'x<br>'
+    +'WR: <b style="color:#FFFFFF">'+x.wr+'</b> · Net: <b style="color:#FFFFFF">'+(x.net>=0?'+':'')+x.net.toFixed(0)+' pips ($'+(x.net*0.1).toFixed(2).replace('.',',')+')</b><br>'
+    +'Jam kena TP: '+x.jamTP+'<br>Jam kena SL: '+x.jamSL+'</div></div>';
+  const baris=R.map((r,i)=>'<tr>'+td+r.tgl+'</td>'
+    +td+(r.r12.hasil||'')+'</td>'+td+(r.r12.jam||'')+'</td>'+td+(r.r12.pips||'')+'</td>'
+    +td+(r.r11.hasil||'')+'</td>'+td+(r.r11.jam||'')+'</td>'+td+(r.r11.pips||'')+'</td>'
+    +td+(r.catatan||'')+'</td></tr>').join('');
+  const opt=(id,val)=>'<select id="'+id+'" style="background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px">'+['','TP','SL','Manual','Running'].map(v=>'<option'+(v===val?' selected':'')+'>'+v+'</option>').join('')+'</select>';
+  const inp=(id,ph,w)=>'<input id="'+id+'" placeholder="'+ph+'" style="background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px;width:'+(w||'70px')+'">';
+  return '<div style="margin-top:14px;padding:12px;border-radius:12px;background:#0F172A;border:1.5px solid #60A5FA">'
+    +'<div style="font-size:13px;font-weight:800;color:#60A5FA;margin-bottom:6px">🧪 Tes RR 1:2 vs 1:1 · XAUUSD (hanya admin)</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'+ringkas('RR 1:2 (SL 200 / TP 400)',a)+ringkas('RR 1:1 (SL 500 / TP 500)',b)+'</div>'
+    +'<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse"><thead><tr>'+th+'Tanggal</th>'+th+'1:2 hasil</th>'+th+'1:2 jam</th>'+th+'1:2 pips</th>'+th+'1:1 hasil</th>'+th+'1:1 jam</th>'+th+'1:1 pips</th>'+th+'Catatan</th></tr></thead><tbody>'+baris+'</tbody></table></div>'
+    +'<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+    +inp('tRrTgl','dd/mm','60px')+opt('tRr12H','')+inp('tRr12J','jam','60px')+inp('tRr12P','pips','60px')+opt('tRr11H','')+inp('tRr11J','jam','60px')+inp('tRr11P','pips','60px')+inp('tRrCat','catatan','120px')
+    +'<button onclick="tesRrTambah()" style="padding:6px 10px;border-radius:8px;border:1.5px solid #60A5FA;background:transparent;color:#FFFFFF;font-size:11px;font-weight:800;cursor:pointer">+ Tambah baris</button>'
+    +'<button onclick="tesRrHapusTerakhir()" style="padding:6px 10px;border-radius:8px;border:1.5px solid #F87171;background:transparent;color:#FFFFFF;font-size:11px;font-weight:800;cursor:pointer">Hapus baris terakhir</button>'
+    +'</div></div>';
+}
+function tesRrRender(){
+  const box=document.getElementById('tesRrXauBox'); if(!box || tesRrXauRows===null) return;
+  box.innerHTML=tesRrHtml(tesRrXauRows);
+}
+async function tesRrLoad(){
+  try{
+    const rows=await api('app_settings?select=value&key=eq.tes_rr_xau');
+    tesRrXauRows = rows.length ? (JSON.parse(rows[0].value)||[]) : JSON.parse(JSON.stringify(TES_RR_XAU_DEFAULT));
+  }catch(e){ tesRrXauRows=JSON.parse(JSON.stringify(TES_RR_XAU_DEFAULT)); }
+  tesRrRender();
+}
+async function tesRrSimpan(){
+  const payload=JSON.stringify(tesRrXauRows||[]);
+  const ex=await api('app_settings?select=key&key=eq.tes_rr_xau');
+  if(ex.length) await api('app_settings?key=eq.tes_rr_xau','PATCH',{value:payload});
+  else await api('app_settings','POST',{key:'tes_rr_xau', value:payload});
+}
+async function tesRrTambah(){
+  if(!isAdmin || tesRrXauRows===null) return;
+  const g=id=>(document.getElementById(id)||{}).value||'';
+  const tgl=g('tRrTgl').trim(); if(!tgl) return;
+  tesRrXauRows.push({tgl:tgl,
+    r12:{hasil:g('tRr12H'), jam:g('tRr12J').trim(), pips:g('tRr12P').trim()},
+    r11:{hasil:g('tRr11H'), jam:g('tRr11J').trim(), pips:g('tRr11P').trim()},
+    catatan:g('tRrCat').trim()});
+  await tesRrSimpan(); tesRrRender();
+}
+async function tesRrHapusTerakhir(){
+  if(!isAdmin || tesRrXauRows===null || !tesRrXauRows.length) return;
+  tesRrXauRows.pop(); await tesRrSimpan(); tesRrRender();
+}
+function tesRrWrapHtml(){
+  if(!isAdmin || (document.body.getAttribute('data-akun')||'')!=='analis') return '';
+  setTimeout(()=>{ if(tesRrXauRows===null) tesRrLoad(); else tesRrRender(); },0);
+  return '<div id="tesRrXauBox"></div>';
+}
+function rdWrTabel(...a){ return rdWrTabelInti(...a)+tesRrWrapHtml(); }
+function rdWrTabelInti(rows, bk){
   const rb=(rows||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
   if(!rb.length) return '<div style="font-size:10px;color:#9aa396;margin-top:10px">Belum ada trade tertutup bulan ini.</div>';
   const g={};
   rb.forEach(r=>{ const k=String(r.simbol||'XAUUSD').toUpperCase(); const q=parseFloat(r.pips||0)||0; if(!g[k]) g[k]={n:0,w:0,l:0,be:0,net:0,lk:0}; const o=g[k]; o.n++; o.net+=q; if(q>0) o.w++; else if(q<0){ o.l++; o.lk+=-q; } else o.be++; });
+  const SLTP_WR=Object.assign({}, (typeof V7_SLTP!=='undefined'?V7_SLTP:{}), (typeof V4C_SLTP!=='undefined'?V4C_SLTP:{}));
+  const klasSLTP=(r)=>{ const k=String(r.simbol||'XAUUSD').toUpperCase(); const A=SLTP_WR[k]; const p=parseFloat(r.pips||0)||0; if(!A) return ''; if(p<0 && Math.abs(-p-A.sl)<=A.sl*0.15) return 'SL'; if(p>0 && Math.abs(p-A.tp)<=A.tp*0.15) return 'TP'; return ''; };
+  const cntSL={}, cntTP={};
+  rb.forEach(r=>{ const k=String(r.simbol||'XAUUSD').toUpperCase(); const c=klasSLTP(r); if(c==='SL') cntSL[k]=(cntSL[k]||0)+1; if(c==='TP') cntTP[k]=(cntTP[k]||0)+1; });
   const keys=Object.keys(g).sort();
-  const tot={n:0,w:0,l:0,be:0,net:0,lk:0}; keys.forEach(k=>{ const o=g[k]; tot.n+=o.n; tot.w+=o.w; tot.l+=o.l; tot.be+=o.be; tot.net+=o.net; tot.lk+=o.lk; });
+  const tot={n:0,w:0,l:0,be:0,net:0,lk:0,sl:0,tp:0}; keys.forEach(k=>{ const o=g[k]; tot.n+=o.n; tot.w+=o.w; tot.l+=o.l; tot.be+=o.be; tot.net+=o.net; tot.lk+=o.lk; });
+  keys.forEach(k=>{ g[k].sl=cntSL[k]||0; g[k].tp=cntTP[k]||0; tot.sl+=g[k].sl; tot.tp+=g[k].tp; });
   const wr=o=>o.n?(o.w/o.n*100).toFixed(1)+'%':'-';
   const net=n=>(n>=0?'+':'')+(Math.round(n*10)/10).toLocaleString('id-ID');
-  const baris=(nama,o,bold)=>'<tr'+(bold?' style="font-weight:800;color:#FFFFFF;border-top:1px solid #2b3328"':'')+'><td style="padding:4px">'+nama+'</td><td align="right">'+o.n+'x</td><td align="right">'+o.w+'x</td><td align="right">'+o.l+'x</td><td align="right">'+wr(o)+'</td><td align="right">'+(Math.round(o.lk*10)/10).toLocaleString('id-ID')+'</td><td align="right" style="color:'+(o.net>=0?'#4ADE80':'#F87171')+'">'+net(o.net)+'</td></tr>';
+  const baris=(nama,o,bold)=>'<tr'+(bold?' style="font-weight:800;color:#FFFFFF;border-top:1px solid #2b3328"':'')+'><td style="padding:4px">'+nama+'</td><td align="right">'+o.n+'x</td><td align="right">'+o.w+'x</td><td align="right">'+o.l+'x</td><td align="right">'+(o.sl||0)+'x</td><td align="right">'+(o.tp||0)+'x</td><td align="right">'+wr(o)+'</td><td align="right">'+(Math.round(o.lk*10)/10).toLocaleString('id-ID')+'</td><td align="right" style="color:'+(o.net>=0?'#4ADE80':'#F87171')+'">'+net(o.net)+'</td></tr>';
   return '<div style="margin-top:10px;background:#161a15;border:1px solid #2b3328;border-radius:12px;padding:10px 12px;overflow-x:auto">'
    +'<div style="font-size:12px;font-weight:800;color:#FFFFFF;margin-bottom:6px">📈 WIN RATE PER PAIR · bulan ini</div>'
-   +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:#E5E7EB"><tr style="color:#9aa396"><th align="left" style="padding:4px">Pair</th><th align="right">Trade</th><th align="right">Menang</th><th align="right">Kalah</th><th align="right">WR</th><th align="right">Loss kotor</th><th align="right">Net pips</th></tr>'
+   +'<table style="width:100%;border-collapse:collapse;font-size:11px;color:#E5E7EB"><tr style="color:#9aa396"><th align="left" style="padding:4px">Pair</th><th align="right">Trade</th><th align="right">Menang</th><th align="right">Kalah</th><th align="right">Kena SL</th><th align="right">Kena TP</th><th align="right">WR</th><th align="right">Loss kotor</th><th align="right">Net pips</th></tr>'
    + keys.map(k=>baris(k,g[k],false)).join('') + baris('TOTAL',tot,true)
    +'</table>'
-   +'<div style="font-size:9px;color:#9aa396;margin-top:6px">WR = menang ÷ total trade. Trade impas (0 pips) tidak dihitung menang. Data diambil dari trade yang sudah tercatat di situs.</div>'
+   +'<div style="font-size:9px;color:#9aa396;margin-top:6px">WR = menang ÷ total trade. Trade impas (0 pips) tidak dihitung menang. Data diambil dari trade yang sudah tercatat di situs. Kena SL dan Kena TP: close dekat SL atau TP rencana (toleransi 15%).</div>'
    +'</div>';
 }
 let rdLoadTried=false;
