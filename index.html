@@ -20674,8 +20674,16 @@ async function kursLoad(){
     const rows=await api('app_settings?select=value&key=eq.kurs_usd_idr');
     const v=rows.length ? parseFloat(rows[0].value) : NaN;
     if(isFinite(v) && v>0) KURS_RP_PER_USD=v;
-  }catch(e){}
-  if(KURS_RP_PER_USD!==sebelum) location.reload(); // banner memakai kurs baru setelah halaman dimuat ulang
+  }catch(e){ return; }
+  if(KURS_RP_PER_USD!==sebelum){
+    // muat ulang paling banyak sekali untuk tiap nilai kurs, supaya tidak terjadi loop reload
+    let sudah=false;
+    try{
+      sudah = sessionStorage.getItem('kursDimuat')===String(KURS_RP_PER_USD);
+      if(!sudah) sessionStorage.setItem('kursDimuat', String(KURS_RP_PER_USD));
+    }catch(e){}
+    if(!sudah) location.reload();
+  }
 }
 async function kursSimpan(){
   const el=document.getElementById('kursInput'); if(!el) return;
