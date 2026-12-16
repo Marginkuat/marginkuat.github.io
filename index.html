@@ -20668,7 +20668,28 @@ function bannerEurV8(dd3){
   if(ddAllV8>=1000 || (_xhB.w+_xhB.l)>0) return kotak('#78350F','#FBBF24','⚠️ PERINGATAN', teks);
   return kotak('#14532D','#4ADE80','✅ LANJUT', teks);
 }
-const BIAYA_SUB_RP=200000, KURS_RP_PER_USD=17000, NILAI_PIP_USD=0.10;
+async function kursLoad(){
+  const sebelum=KURS_RP_PER_USD;
+  try{
+    const rows=await api('app_settings?select=value&key=eq.kurs_usd_idr');
+    const v=rows.length ? parseFloat(rows[0].value) : NaN;
+    if(isFinite(v) && v>0) KURS_RP_PER_USD=v;
+  }catch(e){}
+  if(KURS_RP_PER_USD!==sebelum) location.reload(); // banner memakai kurs baru setelah halaman dimuat ulang
+}
+async function kursSimpan(){
+  const el=document.getElementById('kursInput'); if(!el) return;
+  const v=parseFloat(String(el.value).replace(/\./g,'').replace(',','.'));
+  if(!isFinite(v) || v<5000 || v>30000) return;
+  const payload=String(Math.round(v));
+  const ex=await api('app_settings?select=key&key=eq.kurs_usd_idr');
+  if(ex.length) await api('app_settings?key=eq.kurs_usd_idr','PATCH',{value:payload});
+  else await api('app_settings','POST',{key:'kurs_usd_idr', value:payload});
+  KURS_RP_PER_USD=Math.round(v);
+  location.reload();
+}
+const BIAYA_SUB_RP=200000, NILAI_PIP_USD=0.10;
+let KURS_RP_PER_USD=17000; // kurs USD ke IDR, bisa diubah admin, tersimpan di app_settings key 'kurs_usd_idr'
 function bannerBiayaSub(grup){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
@@ -20679,7 +20700,7 @@ function bannerBiayaSub(grup){
   const f=n=>Math.round(n).toLocaleString('id-ID');
   const usd=n=>'$'+(Math.abs(n)*NILAI_PIP_USD).toFixed(2).replace('.',',');
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
-  const info='Biaya sub Rp200.000 ≈ $'+biayaUsd.toFixed(2).replace('.',',')+' ≈ '+biayaPips+' pips (lot 0,01, kurs Rp17.000/$). Net bulan ini '+f(net)+' pips, tanpa spread dan swap.';
+  const info='Biaya sub Rp200.000 ≈ $'+biayaUsd.toFixed(2).replace('.',',')+' ≈ '+biayaPips+' pips (lot 0,01, kurs Rp'+KURS_RP_PER_USD.toLocaleString('id-ID')+'/$). Net bulan ini '+f(net)+' pips, tanpa spread dan swap.';
   const xauN=rows.filter(r=>String(r.simbol||'').toUpperCase()==='XAUUSD').length;
   const sisaJatah = grup==='XAUUSD' ? Math.max(0,10-xauN) : null;
   if(sisa>10){
@@ -20689,6 +20710,8 @@ function bannerBiayaSub(grup){
   if(sisa>=-10) return kotak('#78350F','#FBBF24','⚠️ Impas untuk bayar sub', info+' Hasil bulan ini hanya cukup untuk membayar biaya sub.');
   return kotak('#7F1D1D','#F87171','⛔ Belum untung setelah biaya sub', info+' Kurang '+f(-sisa)+' pips ('+usd(-sisa)+') untuk menutupi biaya sub.');
 }
+kursLoad();
+setInterval(kursLoad, 300000);
 function bannerTargetMedal(){
   const m=(window._progressMedalAnalis||{}).XAUUSD;
   if(!m) return '';
@@ -20708,7 +20731,7 @@ function bannerStatusAkun(grup){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
   const net=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);
-  const biayaPips=Math.round((200000/17000)/0.10);
+  const biayaPips=Math.round((200000/KURS_RP_PER_USD)/0.10);
   const biayaOk=net>=biayaPips;
   const m=(window._progressMedalAnalis||{})[grup];
   const targetOk = !!(m && m.medalTercapai);
@@ -20723,11 +20746,14 @@ function bannerStatusAkun(grup){
   const ubAbs=Math.abs(Math.round(untungBersih)).toLocaleString('id-ID');
   const ubUsd=Math.abs(untungBersih*0.1).toFixed(2).replace('.',',');
   isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:6px">Untung bersih investor setelah biaya sub ('+biayaPips+' pips): '+(untungBersih>=0?'+':'-')+ubAbs+' pips = '+(untungBersih>=0?'':'-')+'$'+ubUsd+' (lot 0,01)</div>';
-  const targetUntung = (grup==='FOREX') ? 1400 : 2000; // target minimal untung bersih 1:1 dari DD stop (V8 EURUSD 2.000, V6 Crypto 1.400)
+  // target 1:1 dengan biaya sub: untung bersih investor minimal sama dengan biaya sub (Rp200.000), bukan dari DD
+  const targetUntung = biayaPips;
+  const idr = (usd)=> 'Rp'+Math.round(usd*KURS_RP_PER_USD).toLocaleString('id-ID');
   const tUntungTxt = untungBersih>=targetUntung
-    ? '✅ Target minimal 1:1 dari DD tercapai ('+targetUntung.toLocaleString('id-ID')+' pips)'
-    : '⚠️ Target minimal 1:1 dari DD ('+targetUntung.toLocaleString('id-ID')+' pips) belum tercapai, kurang '+Math.round(targetUntung-untungBersih).toLocaleString('id-ID')+' pips ($'+((targetUntung-untungBersih)*0.1).toFixed(2).replace('.',',')+')';
+    ? '✅ Target 1:1 biaya sub tercapai: untung bersih '+idr(untungBersih*0.1)+' (minimal Rp200.000)'
+    : '⚠️ Target 1:1 biaya sub belum tercapai: untung bersih kurang '+Math.round(targetUntung-untungBersih).toLocaleString('id-ID')+' pips ('+idr((targetUntung-untungBersih)*0.1)+'), target Rp200.000';
   isi+='<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:4px">'+tUntungTxt+'</div>';
+  if(isAdmin) isi+='<div style="font-size:12px;color:#FFFFFF;margin-top:8px">Kurs hari ini: Rp'+KURS_RP_PER_USD.toLocaleString('id-ID')+'/$ · <input id="kursInput" value="'+KURS_RP_PER_USD+'" style="width:90px;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px"> <button onclick="kursSimpan()" style="padding:3px 8px;border-radius:6px;border:1px solid #60A5FA;background:transparent;color:#fff;cursor:pointer">Simpan kurs</button></div>';
   return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:'+bg+';border:2px solid '+border+';line-height:1.6">'+isi+'</div>';
 }
 function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerStatusAkun('XAUUSD'); }
