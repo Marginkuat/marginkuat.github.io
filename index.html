@@ -20738,31 +20738,35 @@ function bannerTargetMedal(){
 function bannerStatusAkun(grup){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
-  const net=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);
-  const biayaPips=Math.round((200000/KURS_RP_PER_USD)/0.10);
-  const biayaOk=net>=biayaPips;
+  const net=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);          // pips kotor bulan ini
+  const grossUsd=net*0.10;                                                 // lot 0,01: 1 pip = $0,10
+  const biayaUsdNum=200000/KURS_RP_PER_USD;                                // biaya subscribe Rp200.000 dalam USD
+  const untungBersihUsd=grossUsd-biayaUsdNum;
+  const biayaOk=grossUsd>=biayaUsdNum;
+  const target11Ok=untungBersihUsd>=biayaUsdNum;
+  // format: rupiah dulu, lalu = dolar
+  const rp=(usd)=>(usd<0?'-':'')+'Rp'+Math.round(Math.abs(usd)*KURS_RP_PER_USD).toLocaleString('id-ID');
+  const dl=(usd)=>(usd<0?'-':'')+'$'+Math.abs(usd).toFixed(2).replace('.',',');
+  const pair=(usd)=>rp(usd)+' = '+dl(usd);
+  const pipsFmt=(p)=>(p>=0?'+':'-')+Math.abs(p).toFixed(1).replace('.',',');
   const m=(window._progressMedalAnalis||{})[grup];
-  const targetOk = !!(m && m.medalTercapai);
-  const adaTarget = !!m;
+  const targetOk=!!(m && m.medalTercapai);
+  const adaTarget=!!m;
   let bg,border;
   if(!biayaOk){ bg='#7F1D1D'; border='#F87171'; }
   else if(adaTarget && !targetOk){ bg='#78350F'; border='#FBBF24'; }
   else { bg='#14532D'; border='#4ADE80'; }
-  const usdBiaya='$'+(200000/KURS_RP_PER_USD).toFixed(2).replace('.',',');
-  const usdFmt=(usd)=>'$'+Math.abs(usd).toFixed(2).replace('.',',');
-  let isi='<div style="font-size:15px;font-weight:800;color:#FFFFFF">'+(biayaOk?'✅ Biaya sub '+usdBiaya+' terpenuhi':'⛔ Biaya sub '+usdBiaya+' belum terpenuhi')+'</div>';
+  let isi='<div style="font-size:15px;font-weight:800;color:#FFFFFF">'+(biayaOk
+    ? '✅ Biaya subscribe '+pair(biayaUsdNum)+' terpenuhi'
+    : '⛔ Biaya subscribe '+pair(biayaUsdNum)+' belum terpenuhi')+'</div>';
   if(adaTarget) isi+='<div style="font-size:15px;font-weight:800;color:#FFFFFF;margin-top:6px">'+(targetOk?'✅ Target analis terpenuhi':'⚠️ Target analis belum terpenuhi')+'</div>';
-  const untungBersih=net-biayaPips;
-  const ubAbs=Math.abs(Math.round(untungBersih)).toLocaleString('id-ID');
-  const ubUsd=Math.abs(untungBersih*0.1).toFixed(2).replace('.',',');
-  isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:6px">Untung bersih investor setelah biaya sub ('+biayaPips+' pips): '+(untungBersih>=0?'+':'-')+ubAbs+' pips = '+(untungBersih>=0?'':'-')+'$'+ubUsd+' (lot 0,01)</div>';
-  // target 1:1 dengan biaya sub: untung bersih investor minimal sama dengan biaya sub (Rp200.000), bukan dari DD
-  const targetUntung = biayaPips;
-  const tUntungTxt = untungBersih>=targetUntung
-    ? '✅ Target 1:1 biaya sub tercapai: untung bersih '+usdFmt(untungBersih*0.1)+' (minimal '+usdBiaya+')'
-    : '⚠️ Target 1:1 biaya sub belum tercapai: untung bersih kurang '+Math.round(targetUntung-untungBersih).toLocaleString('id-ID')+' pips ('+usdFmt((targetUntung-untungBersih)*0.1)+'), target '+usdBiaya;
-  isi+='<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:4px">'+tUntungTxt+'</div>';
-  if(isAdmin) isi+='<div style="font-size:12px;color:#FFFFFF;margin-top:8px">Kurs hari ini: Rp'+KURS_RP_PER_USD.toLocaleString('id-ID')+'/$ · <input id="kursInput" value="'+KURS_RP_PER_USD+'" style="width:90px;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px"> <button onclick="kursSimpan()" style="padding:3px 8px;border-radius:6px;border:1px solid #60A5FA;background:transparent;color:#fff;cursor:pointer">Simpan kurs</button></div>';
+  isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:6px">Untung investor bulan ini: '+pair(grossUsd)+' ('+pipsFmt(net)+' pips, lot 0,01)</div>';
+  isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:4px">Untung bersih setelah biaya subscribe: '+rp(grossUsd)+' − '+rp(biayaUsdNum)+' = '+pair(untungBersihUsd)+'</div>';
+  const tTxt = target11Ok
+    ? '✅ Target 1:1 tercapai: untung bersih '+pair(untungBersihUsd)+', minimal sama dengan biaya '+pair(biayaUsdNum)
+    : '⚠️ Target 1:1 belum tercapai: untung bersih '+pair(untungBersihUsd)+', kurang '+pair(biayaUsdNum-untungBersihUsd)+' untuk sama dengan biaya '+pair(biayaUsdNum);
+  isi+='<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:4px">'+tTxt+'</div>';
+  if(isAdmin) isi+='<div style="font-size:12px;color:#FFFFFF;margin-top:8px">Kurs hari ini: Rp'+KURS_RP_PER_USD.toLocaleString('id-ID')+' = $1 · <input id="kursInput" value="'+KURS_RP_PER_USD+'" style="width:90px;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:6px;padding:3px"> <button onclick="kursSimpan()" style="padding:3px 8px;border-radius:6px;border:1px solid #60A5FA;background:transparent;color:#fff;cursor:pointer">Simpan kurs</button></div>';
   return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:'+bg+';border:2px solid '+border+';line-height:1.6">'+isi+'</div>';
 }
 function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerStatusAkun('XAUUSD'); }
