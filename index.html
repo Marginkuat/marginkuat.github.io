@@ -20611,7 +20611,7 @@ function taruhBannerDdAtas(html, akun){
 }
 // Banner DD per akun. EURUSD: peringatan 1.500 dan batas 2.000. Crypto 89: batas 1.500 saja, tanpa dolar.
 function hdrDiHost(host){ const h=document.querySelector('.header'); return (h && h.parentNode===host)?h:null; }
-function insertAfterHdr(host, el){ const h=hdrDiHost(host); if(h) host.insertBefore(el, h.nextSibling); else insertAfterHdr(host, el); }
+function insertAfterHdr(host, el){ const h=hdrDiHost(host); if(h) host.insertBefore(el, h.nextSibling); else host.insertBefore(el, host.firstChild); }
 function bannerCryptoGabung(...a){ return bannerCryptoGabungInti(...a)+bannerStatusAkun('FOREX'); }
 function bannerCryptoGabungInti(dd3){
   const bk=bulanKeyNow();
@@ -20787,7 +20787,13 @@ function bannerStatusAkun(grup){
   return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:'+bg+';border:2px solid '+border+';line-height:1.6">'+isi+'</div>';
 }
 function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerStatusAkun('XAUUSD'); }
-function bannerEurGabungInti(dd3){ if(eurV8Aktif()) return bannerEurV8(dd3); return bannerEurUtama(dd3)+bannerXauInfo(); }
+function ddEurBulanIni(){
+  const bk=bulanKeyNow();
+  const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal+(a.jam||'')).localeCompare(String(b.tanggal+(b.jam||''))));
+  let c=0,pk=0,d=0; rows.forEach(r=>{ c+=parseFloat(r.pips||0)||0; if(c>pk) pk=c; if(pk-c>d) d=pk-c; });
+  return d;
+}
+function bannerEurGabungInti(dd3){ if(eurV8Aktif()) return bannerEurV8(dd3); const ddPakai=(dd3 && dd3>0)?dd3:ddEurBulanIni(); return bannerEurUtama(ddPakai)+bannerXauInfo(); }
 function bannerDdKurvaAkun(dd3, akun){
   if(akun==='crypto89') return bannerCryptoGabung(dd3);
   if(akun!=='crypto89') return (eurV6Aktif()?bannerEurGabung(dd3):bannerDdKurva(dd3));
