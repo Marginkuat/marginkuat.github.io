@@ -20719,9 +20719,15 @@ function bannerStatusAkun(grup){
   else { bg='#14532D'; border='#4ADE80'; }
   let isi='<div style="font-size:15px;font-weight:800;color:#FFFFFF">'+(biayaOk?'✅ Biaya sub Rp200.000 terpenuhi':'⛔ Biaya sub Rp200.000 belum terpenuhi')+'</div>';
   if(adaTarget) isi+='<div style="font-size:15px;font-weight:800;color:#FFFFFF;margin-top:6px">'+(targetOk?'✅ Target analis terpenuhi':'⚠️ Target analis belum terpenuhi')+'</div>';
-  const untungUsd=Math.abs(net*0.1).toFixed(2).replace('.',',');
-  const untungPips=Math.round(net).toLocaleString('id-ID');
-  isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:6px">Untung investor bulan ini: '+(net>=0?'+':'-')+Math.abs(untungPips)+' pips = '+(net>=0?'':'-')+'$'+untungUsd+' (lot 0,01)</div>';
+  const untungBersih=net-biayaPips;
+  const ubAbs=Math.abs(Math.round(untungBersih)).toLocaleString('id-ID');
+  const ubUsd=Math.abs(untungBersih*0.1).toFixed(2).replace('.',',');
+  isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:6px">Untung bersih investor setelah biaya sub ('+biayaPips+' pips): '+(untungBersih>=0?'+':'-')+ubAbs+' pips = '+(untungBersih>=0?'':'-')+'$'+ubUsd+' (lot 0,01)</div>';
+  const targetUntung = (grup==='FOREX') ? 1400 : 2000; // target minimal untung bersih 1:1 dari DD stop (V8 EURUSD 2.000, V6 Crypto 1.400)
+  const tUntungTxt = untungBersih>=targetUntung
+    ? '✅ Target minimal 1:1 dari DD tercapai ('+targetUntung.toLocaleString('id-ID')+' pips)'
+    : '⚠️ Target minimal 1:1 dari DD ('+targetUntung.toLocaleString('id-ID')+' pips) belum tercapai, kurang '+Math.round(targetUntung-untungBersih).toLocaleString('id-ID')+' pips ($'+((targetUntung-untungBersih)*0.1).toFixed(2).replace('.',',')+')';
+  isi+='<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:4px">'+tUntungTxt+'</div>';
   return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:'+bg+';border:2px solid '+border+';line-height:1.6">'+isi+'</div>';
 }
 function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerStatusAkun('XAUUSD'); }
