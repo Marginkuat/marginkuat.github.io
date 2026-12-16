@@ -20787,6 +20787,18 @@ function bannerStatusAkun(grup){
   return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:'+bg+';border:2px solid '+border+';line-height:1.6">'+isi+'</div>';
 }
 function bannerEurGabung(...a){ return bannerEurGabungInti(...a)+bannerStatusAkun('XAUUSD'); }
+// Banner gabung EURUSD (DD + biaya subscribe + target analis) selalu di paling atas halaman akun EURUSD, di bawah header.
+// Berlaku untuk aturan V7 (Desember) maupun V8 (Januari), karena biaya subscribe bukan bagian dari aturan V8.
+function pastikanBannerEurAtas(){
+  if((document.body.getAttribute('data-akun')||'')!=='analis') return;
+  const host=document.querySelector('[data-akun="analis"]'); if(!host) return;
+  let el=document.getElementById('bannerDdAtasAnalis');
+  if(!el){ el=document.createElement('div'); el.id='bannerDdAtasAnalis'; el.style.cssText='margin:6px 0 10px 0'; }
+  if(el.parentNode!==host || el.previousElementSibling!==hdrDiHost(host)) insertAfterHdr(host, el);
+  try{ el.innerHTML=bannerEurGabung(0); }catch(e){ console.error('banner EURUSD', e); }
+}
+setInterval(pastikanBannerEurAtas, 3000);
+
 function ddEurBulanIni(){
   const bk=bulanKeyNow();
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis.XAUUSD)||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk).sort((a,b)=>String(a.tanggal+(a.jam||'')).localeCompare(String(b.tanggal+(b.jam||''))));
