@@ -303,6 +303,7 @@ const TES_RR_XAU_DEFAULT=[
 ];
 let tesRrXauRows=null;
 let tesRrEditIdx=null;
+let tesRrDraft=null;
 function tesRrLevel(entry,arah,rr){
   const e=parseFloat(String(entry).replace(',','.'));
   if(!isFinite(e) || (arah!=='SELL' && arah!=='BUY')) return null;
@@ -355,11 +356,11 @@ function tesRrHtml(R){
     +td+tesRrCell('r12',r.r12,r.entry,r.arah)+'</td>'+td+tesRrCell('r11',r.r11,r.entry,r.arah)+'</td>'
     +td+(r.catatan||'')+'</td>'
     +td+'<button onclick="tesRrEdit('+i+')" style="padding:4px 8px;border-radius:6px;border:1px solid #60A5FA;background:transparent;color:#FFFFFF;font-size:11px;cursor:pointer">Edit</button></td></tr>').join('');
-  const sel=id=>'<select id="'+id+'" style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px"><option value="">pilih</option><option>TP</option><option>SL</option><option>Running</option></select>';
-  const inp=(id,ph,ev)=>'<input id="'+id+'" placeholder="'+ph+'" '+(ev||'')+' style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px">';
+  const sel=id=>'<select id="'+id+'" onchange="tesRrSaveDraft()" style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px"><option value="">pilih</option><option>TP</option><option>SL</option><option>Running</option></select>';
+  const inp=(id,ph,ev)=>'<input id="'+id+'" placeholder="'+ph+'" oninput="tesRrSaveDraft();tesRrPreview()" '+(ev||'')+' style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px">';
   const lbl=t=>'<div style="font-size:11px;color:#9CA3AF;margin-bottom:3px">'+t+'</div>';
   const btn=(fn,t,warna,ekstra)=>'<button onclick="'+fn+'()" style="padding:10px;border-radius:8px;border:1.5px solid '+warna+';background:transparent;color:#FFFFFF;font-size:13px;font-weight:800;cursor:pointer;'+(ekstra||'')+'">'+t+'</button>';
-  const arahSel='<select id="tRrArah" onchange="tesRrPreview()" style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px"><option selected>SELL</option><option>BUY</option></select>';
+  const arahSel='<select id="tRrArah" onchange="tesRrSaveDraft();tesRrPreview()" style="width:100%;box-sizing:border-box;background:#0b0f0c;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:14px"><option selected>SELL</option><option>BUY</option></select>';
   const sedangEdit = (tesRrEditIdx!==null && R[tesRrEditIdx]);
   const infoEdit = sedangEdit ? '<div style="font-size:12px;color:#FBBF24;font-weight:800;margin-top:6px">Sedang mengedit baris '+(tesRrEditIdx+1)+' ('+R[tesRrEditIdx].tgl+'). Ubah isi form, lalu tekan Simpan perubahan.</div>' : '';
   const tombolA = sedangEdit
@@ -372,7 +373,7 @@ function tesRrHtml(R){
     +'<div style="margin-top:12px;font-size:13px;font-weight:800;color:#FFFFFF">'+(sedangEdit?'Edit baris':'Input data')+'</div>'+infoEdit
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'
     +'<div>'+lbl('Tanggal')+inp('tRrTgl','dd/mm')+'</div>'+'<div>'+lbl('Open at (jam buka)')+inp('tRrOpen','hh:mm')+'</div>'
-    +'<div>'+lbl('Titik entri (open)')+inp('tRrEntry','contoh 3663','oninput="tesRrPreview()"')+'</div>'
+    +'<div>'+lbl('Titik entri (open)')+inp('tRrEntry','contoh 3663','')+'</div>'
     +'<div>'+lbl('Arah')+arahSel+'</div>'
     +'<div style="grid-column:1/3;font-size:12px;color:#E5E7EB;background:#161a15;border-radius:8px;padding:8px" id="tRrPreview">Isi titik entri dan arah untuk melihat SL dan TP otomatis.</div>'
     +'<div>'+lbl('RR 1:2: hasil')+sel('tRr12H')+'</div><div>'+lbl('RR 1:2: close at')+inp('tRr12J','hh:mm')+'</div>'
@@ -392,9 +393,21 @@ function tesRrPreview(){
     ? 'RR 1:2 → SL '+tesRrFmt(lv12.sl)+' · TP '+tesRrFmt(lv12.tp)+'<br>RR 1:1 → SL '+tesRrFmt(lv11.sl)+' · TP '+tesRrFmt(lv11.tp)
     : 'Isi titik entri dan arah untuk melihat SL dan TP otomatis.';
 }
+function tesRrSaveDraft(){
+  const g=id=>{ const el=document.getElementById(id); return el ? el.value : ''; };
+  tesRrDraft={tgl:g('tRrTgl'), openAt:g('tRrOpen'), entry:g('tRrEntry'), arah:g('tRrArah')||'SELL', h12:g('tRr12H'), j12:g('tRr12J'), h11:g('tRr11H'), j11:g('tRr11J'), cat:g('tRrCat')};
+}
+function tesRrApplyDraft(){
+  if(!tesRrDraft) return;
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el && v!=null) el.value=v; };
+  set('tRrTgl',tesRrDraft.tgl); set('tRrOpen',tesRrDraft.openAt); set('tRrEntry',tesRrDraft.entry); set('tRrArah',tesRrDraft.arah);
+  set('tRr12H',tesRrDraft.h12); set('tRr12J',tesRrDraft.j12); set('tRr11H',tesRrDraft.h11); set('tRr11J',tesRrDraft.j11); set('tRrCat',tesRrDraft.cat);
+  tesRrPreview();
+}
 function tesRrRender(){
   const box=document.getElementById('tesRrXauBox'); if(!box || tesRrXauRows===null) return;
   box.innerHTML=tesRrHtml(tesRrXauRows);
+  tesRrApplyDraft();
 }
 async function tesRrLoad(){
   try{
@@ -411,8 +424,10 @@ async function tesRrSimpan(){
 }
 function tesRrEdit(i){
   if(!isAdmin || tesRrXauRows===null || !tesRrXauRows[i]) return;
-  tesRrEditIdx=i; tesRrRender();
+  tesRrEditIdx=i;
   const r=tesRrXauRows[i];
+  tesRrDraft={tgl:r.tgl||'', openAt:r.openAt||'', entry:r.entry||'', arah:r.arah||'SELL', h12:(r.r12&&r.r12.hasil)||'', j12:(r.r12&&r.r12.jam)||'', h11:(r.r11&&r.r11.hasil)||'', j11:(r.r11&&r.r11.jam)||'', cat:r.catatan||''};
+  tesRrRender();
   const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=(v==null?'':v); };
   set('tRrTgl', r.tgl); set('tRrOpen', r.openAt||''); set('tRrEntry', r.entry||''); set('tRrArah', r.arah||'SELL');
   set('tRr12H', (r.r12&&r.r12.hasil)||''); set('tRr12J', (r.r12&&r.r12.jam)||'');
@@ -420,7 +435,7 @@ function tesRrEdit(i){
   set('tRrCat', r.catatan||'');
   tesRrPreview();
 }
-function tesRrBatalEdit(){ tesRrEditIdx=null; tesRrRender(); }
+function tesRrBatalEdit(){ tesRrEditIdx=null; tesRrDraft=null; tesRrRender(); }
 async function tesRrTambah(){
   if(!isAdmin || tesRrXauRows===null) return;
   const g=id=>(((document.getElementById(id)||{}).value)||'').trim();
@@ -432,7 +447,7 @@ async function tesRrTambah(){
     catatan:g('tRrCat')};
   if(tesRrEditIdx!==null && tesRrXauRows[tesRrEditIdx]) tesRrXauRows[tesRrEditIdx]=data;
   else tesRrXauRows.push(data);
-  tesRrEditIdx=null;
+  tesRrEditIdx=null; tesRrDraft=null;
   await tesRrSimpan(); tesRrRender();
 }
 async function tesRrHapusTerakhir(){
@@ -446,8 +461,9 @@ async function tesRrPulihkan(){
 }
 function tesRrWrapHtml(){
   if(!isAdmin || (document.body.getAttribute('data-akun')||'')!=='analis') return '';
-  setTimeout(()=>{ if(tesRrXauRows===null) tesRrLoad(); else tesRrRender(); },0);
-  return '<div id="tesRrXauBox"></div>';
+  if(tesRrXauRows===null){ setTimeout(()=>tesRrLoad(),0); return '<div id="tesRrXauBox"></div>'; }
+  setTimeout(tesRrApplyDraft,0);
+  return '<div id="tesRrXauBox">'+tesRrHtml(tesRrXauRows)+'</div>';
 }
 function rdWrTabel(...a){ return rdWrTabelInti(...a)+tesRrWrapHtml(); }
 function rdWrTabelInti(rows, bk){
@@ -8172,7 +8188,7 @@ function renderSatuChannelScore(g){
   const sisaHari=Math.max(1, Math.ceil((akhirBulan-skrg)/86400000)+1); // termasuk hari ini
   const vpPerHari = kekuranganVpTerbesar>0 ? kekuranganVpTerbesar/sisaHari : 0;
   window._progressMedalAnalis=window._progressMedalAnalis||{};
-  window._progressMedalAnalis[g]={medalTercapai:medalTercapai, kurangSinyal:kurangSinyal, kurangVp:kurangVp, kurangVp80:kurangVp80, adaSyarat80:adaSyarat80, kurangPips:kurangPips, sisaHari:sisaHari, vpPerHari:vpPerHari, totalVpBulanIni:totalVpBulanIni, totalPipsBulanIni:totalPipsBulanIni};
+  window._progressMedalAnalis[g]={medalTercapai:medalTercapai, kurangSinyal:kurangSinyal, kurangVp:kurangVp, kurangVp80:kurangVp80, adaSyarat80:adaSyarat80, kurangPips:kurangPips, sisaHari:sisaHari, vpPerHari:vpPerHari, totalVpBulanIni:totalVpBulanIni, totalPipsBulanIni:totalPipsBulanIni, jumlahSinyalBulanIni:jumlahSinyalBulanIni, ambangVp80:ambangVp80};
   const baris=(label,now_,target_,kurang_,satuan)=>{
     const ok=kurang_<=0;
     return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border)">
@@ -20760,17 +20776,18 @@ function bannerStatusAkun(grup){
     ? '✅ Biaya subscribe '+pair(biayaUsdNum)+' terpenuhi'
     : '⛔ Biaya subscribe '+pair(biayaUsdNum)+' belum terpenuhi')+'</div>';
   if(adaTarget){
-    // centang target analis: sudah terpenuhi atau kurang berapa (dari data progres medal yang sama dengan panel)
-    const n2=(x)=>Number(x).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
-    const n0=(x)=>Number(x).toLocaleString('id-ID',{maximumFractionDigits:0});
-    const cek=(ok,judul,detail)=>'<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:2px">'+(ok?'✅':'⬜')+' '+judul+' · '+detail+'</div>';
+    // centang target analis: tampilkan nilai saat ini dan kekurangannya (data dari panel progres medal)
+    const f2=(x)=>Number(x||0).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const f1=(x)=>Number(x||0).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+    const f0=(x)=>Number(x||0).toLocaleString('id-ID',{maximumFractionDigits:0});
+    const cek=(ok,judul,nilai,kurang)=>'<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:2px">'+(ok?'✅':'⬜')+' '+judul+' · '+nilai+(ok?'':' ('+kurang+')')+'</div>';
     let daftar='';
-    daftar+=cek(!(m.kurangSinyal>0),'Minimal 5 signal', m.kurangSinyal>0?'kurang '+n0(m.kurangSinyal)+' signal':'sudah terpenuhi');
-    daftar+=cek(!(m.kurangVp>0),'Minimal 300 VP', m.kurangVp>0?'kurang '+n2(m.kurangVp)+' VP':'sudah terpenuhi');
-    daftar+=cek(!(m.kurangPips>0),'Pips bulanan minimal 0', m.kurangPips>0?'kurang '+n0(m.kurangPips)+' pips':'sudah terpenuhi');
+    daftar+=cek(!(m.kurangSinyal>0),'Minimal 5 signal', (m.jumlahSinyalBulanIni!=null?f0(m.jumlahSinyalBulanIni):'?')+'/5', 'kurang '+f0(m.kurangSinyal)+' signal');
+    daftar+=cek(!(m.kurangVp>0),'Minimal 300 VP', f2(m.totalVpBulanIni)+'/300', 'kurang '+f2(m.kurangVp)+' VP');
+    daftar+=cek(!(m.kurangPips>0),'Pips bulanan minimal 0', (m.totalPipsBulanIni>=0?'+':'')+f1(m.totalPipsBulanIni)+'/0', 'kurang '+f0(m.kurangPips)+' pips');
     daftar+=m.adaSyarat80
-      ? cek(!(m.kurangVp80>0),'Minimal 80% Avg Monthly VP', m.kurangVp80>0?'kurang '+n2(m.kurangVp80)+' VP':'sudah terpenuhi')
-      : cek(false,'Minimal 80% Avg Monthly VP','isi Avg. Monthly VP dulu');
+      ? cek(!(m.kurangVp80>0),'Minimal 80% Avg Monthly VP', f2(m.totalVpBulanIni)+'/'+f2(m.ambangVp80), 'kurang '+f2(m.kurangVp80)+' VP')
+      : cek(false,'Minimal 80% Avg Monthly VP','isi Avg. Monthly VP dulu','');
     isi+='<div style="font-size:15px;font-weight:800;color:#FFFFFF;margin-top:6px">'+(targetOk?'✅ Target analis sudah terpenuhi':'⚠️ Target analis belum terpenuhi')+'</div>'+daftar;
   }
   isi+='<div style="font-size:14px;font-weight:700;color:#FFFFFF;margin-top:6px">Untung investor bulan ini: '+pair(grossUsd)+' ('+pipsFmt(net)+' pips, lot 0,01)</div>';
