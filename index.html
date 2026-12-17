@@ -20583,9 +20583,17 @@ function bannerStatusAkun(grup){
   const rows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status!=='running' && String(r.tanggal||'').slice(0,7)===bk);
   const net=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);
   // posisi running: potensi jika semua kena SL atau semua kena TP (mengikuti data running yang sudah dicatat)
-  const runRows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status==='running' && (!r.tanggal || String(r.tanggal).slice(0,7)===bk));
+  // semua sinyal running (sama dengan daftar running di panel)
+  const runRows=((cachedSinyalAnalis&&cachedSinyalAnalis[grup])||[]).filter(r=>r.status==='running');
   let potSlPips=0, potTpPips=0;
-  runRows.forEach(r=>{ const t=sltpPairBanner(grup,r.simbol); const sl=parseFloat(r.slPips)||(t?t.sl:0); const tp=parseFloat(r.tpPips)||(t?t.tp:0); potSlPips+=sl; potTpPips+=tp; });          // pips kotor bulan ini
+  runRows.forEach(r=>{
+    // pakai estimasi yang sama dengan panel running; jika belum ada, pakai SL/TP rencana per pair
+    const e=(typeof estimasiPotensiVpSatuSinyal==='function') ? estimasiPotensiVpSatuSinyal(grup,r) : null;
+    const t=sltpPairBanner(grup,r.simbol);
+    const sl=(e && e.potensiLossPips!=null) ? Math.abs(e.potensiLossPips) : (parseFloat(r.slPips)||(t?t.sl:0));
+    const tp=(e && e.potensiWinPips!=null) ? Math.abs(e.potensiWinPips) : (parseFloat(r.tpPips)||(t?t.tp:0));
+    potSlPips+=sl; potTpPips+=tp;
+  });          // pips kotor bulan ini
   const grossUsd=net*0.10;                                                 // lot 0,01: 1 pip = $0,10
   const biayaUsdNum=200000/KURS_RP_PER_USD;                                // biaya subscribe Rp200.000 dalam USD
   const untungBersihUsd=grossUsd-biayaUsdNum;
