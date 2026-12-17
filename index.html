@@ -6747,14 +6747,16 @@ function renderProyeksiBufferRunning(g, list){
   </div>`;
   const vpFixKalauSemuaWin = totalVpBulanIni + totalWinVp;
   const pipsFixKalauSemuaWin = totalPipsBulanIni + totalWinPips;
+  // target dianggap tercapai hanya jika VP sudah di atas ambang DAN pips bulanan minimal 0
+  const okTargetWin = vpFixKalauSemuaWin>=ambangVpBerlaku && pipsFixKalauSemuaWin>=0;
   const kontrolWinHtml = `<div style="background:${warnaWin}15;border:1.5px solid ${warnaWin};border-radius:9px;padding:9px 11px;margin-bottom:10px">
     <div style="font-size:9px;color:${warnaWin};font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">🎯 Kontrol Total VP — Skenario Semua Running + Pending WIN</div>
     <div style="font-size:9px;color:#FFFFFF;font-weight:700;line-height:1.7">
       VP fix tercatat sekarang: <b>${totalVpBulanIni.toFixed(2)}</b> | Pips fix sekarang: <b>${totalPipsBulanIni.toFixed(1)}</b><br>
       Potensi tambahan kalau ${list.filter(x=>x.status!=='pending').length} running + ${list.filter(x=>x.status==='pending').length} pending semua Win: <b style="color:#4ADE80">+${totalWinVp.toFixed(2)} VP / +${totalWinPips.toFixed(1)} pips</b>
     </div>
-    <div style="font-size:12px;font-weight:800;color:${warnaWin};margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
-      ✅ VP fix jadi: ${vpFixKalauSemuaWin.toFixed(2)} | Pips fix jadi: ${pipsFixKalauSemuaWin.toFixed(1)}
+    <div style="font-size:12px;font-weight:800;color:${okTargetWin?'#4ADE80':'#F87171'};margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
+      ${okTargetWin?'✅':'❌'} VP fix jadi: ${vpFixKalauSemuaWin.toFixed(2)} | Pips fix jadi: ${pipsFixKalauSemuaWin.toFixed(1)}${pipsFixKalauSemuaWin<0?' (pips belum minimal 0)':''}
     </div>
   </div>`;
   return kontrolWinHtml + kontrolHtml + `<div style="background:var(--bg0);border:1.5px dashed var(--border);border-radius:9px;padding:9px 11px;margin-bottom:10px">
