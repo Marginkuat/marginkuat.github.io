@@ -20687,7 +20687,13 @@ function bannerEurV8(dd3){
   const ddTotal=ddOf(rows);
   const netTotal=rows.reduce((x,r)=>x+(parseFloat(r.pips||0)||0),0);
   const kotak=(bg,border,judul,teks)=>'<div style="margin-top:10px;padding:10px;border-radius:10px;background:'+bg+';border:2px solid '+border+';font-size:14px;color:#FFFFFF;line-height:1.6"><b style="font-size:16px">'+judul+'</b><br>'+teks+'</div>';
+  const sgn=(n)=>(n<0?'-':'+')+f(Math.abs(n));
+  const usdS=(n)=>(n<0?'-':'')+'$'+Math.abs(n*0.1).toFixed(2).replace('.',',');
+  const targetTxt = netTotal>=3000
+    ? '✅ Target profit 1:1 dari DD tercapai: '+sgn(netTotal)+' pips ('+usdS(netTotal)+') dari 3.000 pips ($300)'
+    : '⬜ Target profit 1:1 dari DD: '+sgn(netTotal)+' pips ('+usdS(netTotal)+'), kurang '+f(3000-netTotal)+' pips ('+'$'+((3000-netTotal)*0.1).toFixed(2).replace('.',',')+') dari 3.000 pips ($300)';
   const teks='DD total '+f(ddTotal)+' dari 3.000 pips (peringatan 1.500) · XAUUSD loss '+lossAuBln+' dari 6 · forex maks '+maxFxPair+' dari 5 per pair · hari ini '+xh.w+' win, '+xh.l+' loss.<br>'
+    +targetTxt+'<br>'
     +'Loss kotor (catatan, bukan stop): '+f(lossOf(au)+lossOf(fx))+' pips.<br>'
     +'Modal minimal $900 (3 × DD $300), rekomendasi $1.500.';
   let out='';
