@@ -20634,6 +20634,29 @@ function bannerStatusAkun(grup){
   if(runRows.length>0){
     const netSl=net-potSlPips, netTp=net+potTpPips;
     isi+='<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-top:6px">Running '+runRows.length+' posisi: kalau semua TP untung total '+pair(netTp*0.10)+'; kalau semua SL untung total '+pair(netSl*0.10)+'</div>';
+    // skenario semua running kena SL (khusus admin): investor, target 1:1, target analis, dan saran
+    if(isAdmin && adaTarget){
+      const vpLossSl=runRows.reduce((x,r)=>{ const e=(typeof estimasiPotensiVpSatuSinyal==='function')?estimasiPotensiVpSatuSinyal(grup,r):null; return x+((e&&e.potensiLossVp!=null)?e.potensiLossVp:0); },0);
+      const vpSetelahSl=(m.totalVpBulanIni||0)+vpLossSl;
+      const sigSetelahSl=(m.jumlahSinyalBulanIni||0)+runRows.length;
+      const pipsSetelahSl=net-potSlPips;
+      const untungSlUsd=pipsSetelahSl*0.10-biayaUsdNum;
+      const target11Sl=untungSlUsd>=biayaUsdNum;
+      const ambangSl=m.ambangVp80||0;
+      const analisSl=sigSetelahSl>=5 && vpSetelahSl>=300 && pipsSetelahSl>=0 && vpSetelahSl>=ambangSl;
+      const kurangVpSl=Math.max(0, ambangSl-vpSetelahSl);
+      const v2=(x)=>Number(x).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+      let saranSl;
+      const kejarVp=Math.ceil(kurangVpSl);
+      if(!analisSl) saranSl='Kamu harus kejar +'+kejarVp+' VP lagi untuk target analis. Alasan: untuk mendapatkan subscribe, score tinggi, level naik, dan DD kecil sesuai target di aturan. Kejar tetap dalam batas aturan V8.';
+      else if(untungSlUsd<0) saranSl='Investor rugi. Cek DD dan batas aturan sebelum membuat sinyal baru.';
+      else saranSl='Semua target tetap tercapai. Stop buat sinyal bulan ini.';
+      isi+='<div style="font-size:13px;font-weight:800;color:#FFFFFF;margin-top:8px;padding-top:8px;border-top:1px solid #FFFFFF55">📉 Jika semua running kena SL</div>'
+        +'<div style="font-size:13px;font-weight:700;color:#FFFFFF">Investor: '+(untungSlUsd>=0?'untung bersih ':'rugi bersih ')+pair(untungSlUsd)+'</div>'
+        +'<div style="font-size:13px;font-weight:700;color:#FFFFFF">'+(target11Sl?'✅':'❌')+' Target 1:1 biaya subscribe</div>'
+        +'<div style="font-size:13px;font-weight:700;color:#FFFFFF">'+(analisSl?'✅':'❌')+' Target analis: VP setelah SL '+v2(vpSetelahSl)+' dari '+v2(ambangSl)+(analisSl?'':' (kurang '+v2(kurangVpSl)+' VP)')+'</div>'
+        +'<div style="font-size:13px;font-weight:800;color:#FDE68A;margin-top:4px">'+saranSl+'</div>';
+    }
   }
   const tTxt = target11Ok
     ? '✅ Target 1:1 biaya subscribe tercapai: untung bersih '+pair(untungBersihUsd)+', minimal sama dengan biaya '+pair(biayaUsdNum)
